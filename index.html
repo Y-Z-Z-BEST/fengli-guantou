@@ -22,6 +22,10 @@
   }
   #wrap{position:relative;font-size:14px;}
   #game{display:block;background:#06060a;cursor:none;}
+  /* 游戏页整体隐藏鼠标指针（键盘操作不需要），只在按钮上恢复 */
+  body,#wrap,#game,.screen,.layer,.modal{cursor:none;}
+  button,a,input,textarea,select,.uBtn,.pBtn,.modeBtn,#pauseBtn,.pbtn{cursor:pointer;}
+  #qrModal{cursor:default;}
 
   /* ---------- 通用层 ---------- */
   .layer{position:absolute;left:0;top:0;right:0;bottom:0;display:none;pointer-events:none;
@@ -130,14 +134,6 @@
           border-top:1px dashed rgba(120,130,150,.25);padding-top:12px;}
   .qrNote b{color:#b9c2d4;font-weight:700;}
 
-  /* ---------- 竖屏提示 ---------- */
-  #portrait{position:fixed;left:0;top:0;right:0;bottom:0;display:none;z-index:80;
-            background:#040407;color:#c8d0e0;flex-direction:column;
-            align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;}
-  #portrait.show{display:flex;}
-  #portrait .ph{width:64px;height:64px;border:2px solid #8a6bff;border-radius:10px;transform:rotate(90deg);}
-  #portrait .pt{font-size:18px;letter-spacing:2px;}
-  #portrait .ps{font-size:14px;color:#7b8496;}
 
   #wechatTip{position:fixed;left:0;top:0;right:0;display:none;z-index:70;
              background:rgba(138,107,255,.16);border-bottom:1px solid rgba(138,107,255,.35);
@@ -233,39 +229,31 @@
     </div>
   </div>
 
-  <!-- 二维码 -->
-  <div id="qrModal">
-    <div class="qrCard">
-      <div class="panelTitle" style="font-size:22px;margin-bottom:12px;">手机扫码玩</div>
-      <div class="qrWarn" id="qrWarn" style="display:none;">还没设置线上地址，部署后把地址填进 QR_URL 那一行。</div>
-      <canvas id="qrCanvas" width="240" height="240"></canvas>
-      <div class="qrUrl" id="qrUrl">—</div>
-      <div class="rowx" style="margin-bottom:6px;">
-        <button class="uBtn" id="btnCopy">复制链接</button>
-        <button class="uBtn" id="btnQrClose">关闭</button>
-      </div>
-      <div class="qrNote">
-        <b>当前线上地址（GitHub Pages，已在用）：</b><br>
-        https://y-z-z-best.github.io/fengli-guantou/　—— 手机扫码即可玩；以后改完代码 <b>git push</b> 一下就同步，不用重新发二维码。<br><br>
-        <b>想换个地方托管，三种方式：</b><br>
-        ① <b>局域网最快</b>：在本文件目录运行 <code>python -m http.server 8000</code>，手机连同一个 WiFi，访问 <code>http://电脑IP:8000/index.html</code>。同一网段 + 电脑防火墙放行 8000。<br>
-        ② <b>免费托管</b>：把 index.html 传到 GitHub Pages / Vercel / Netlify，拿到 https 地址后扫码。https 微信不容易拦。<br>
-        ③ <b>自己的服务器</b>：放进 Nginx 的 html 目录，访问 <code>http://你的域名/index.html</code>；建议开 gzip，静态文件加 <code>Cache-Control: no-cache</code> 或文件名带版本号。<br>
-        二维码内容写死在代码里（固定地址），换设备、换窗口、本地打开都指向同一个地址。
-      </div>
+</div>
+
+<!-- 二维码（放在 wrap 外面：竖屏旋转时也保持正着） -->
+<div id="qrModal">
+  <div class="qrCard">
+    <div class="panelTitle" style="font-size:22px;margin-bottom:12px;">手机扫码玩</div>
+    <div class="qrWarn" id="qrWarn" style="display:none;">还没设置线上地址，部署后把地址填进 QR_URL 那一行。</div>
+    <canvas id="qrCanvas" width="240" height="240"></canvas>
+    <div class="qrUrl" id="qrUrl">—</div>
+    <div class="rowx" style="margin-bottom:6px;">
+      <button class="uBtn" id="btnCopy">复制链接</button>
+      <button class="uBtn" id="btnQrClose">关闭</button>
+    </div>
+    <div class="qrNote">
+      <b>已上线（GitHub Pages）：</b>改完代码 <b>git push</b> 就同步，二维码不用换。<br><br>
+      <b>想换地方托管，三种方式：</b><br>
+      ① <b>局域网最快</b>：本文件目录跑 <code>python -m http.server 8000</code>，手机同 WiFi 开 <code>http://电脑IP:8000/index.html</code>（防火墙放行 8000）。<br>
+      ② <b>免费托管</b>：传 index.html 到 GitHub Pages / Vercel / Netlify，拿 https 地址。<br>
+      ③ <b>自己服务器</b>：放进 Nginx 的 html 目录即可。<br>
+      地址写死在顶部 QR_URL 一行：换设备、换窗口都指向同一个地方。
     </div>
   </div>
-
-  <!-- 竖屏提示 -->
-  <div id="portrait">
-    <div class="ph"></div>
-    <div class="pt">请把手机横过来</div>
-    <div class="ps">横屏游玩体验更好 · 转过来自动继续</div>
-  </div>
-
-  <div id="wechatTip">建议点右上角 ⋯ → 在浏览器打开，可全屏游玩</div>
-  <div id="toast"></div>
 </div>
+<div id="wechatTip">建议点右上角 ⋯ → 在浏览器打开，可全屏游玩</div>
+<div id="toast"></div>
 
 <script>
 (function () {
@@ -582,7 +570,7 @@ function buildLevels() {
     solids: [{ x: 0, y: 480, w: 1810, h: 60 }, { x: 540, y: 280, w: 460, h: 20 }],
     oneways: [{ x: 980, y: 372, w: 240, h: 8 }],
     ladders: [{ x: 510, y: 270, w: 22, h: 210 }],
-    spikes: [{ x: 320, y: 456, w: 56, h: 24 }, { x: 820, y: 250, w: 30, h: 30 }],
+    spikes: [{ x: 320, y: 456, w: 46, h: 24 }, { x: 820, y: 250, w: 30, h: 30 }],
     zones: [{ x: 640, y: 180, w: 100, h: 100, type: 'purple' }, { x: 1050, y: 380, w: 150, h: 100, type: 'cyan' }],
     plates: [{ x: 900, y: 270, w: 60, h: 10, id: 'p1', target: 'd1' }, { x: 1230, y: 470, w: 60, h: 10, id: 'p2', target: 'd1' }],
     doors: [{ x: 1330, y: 260, w: 26, h: 220, id: 'd1' }],
@@ -610,7 +598,7 @@ function buildLevels() {
     solids: [{ x: 0, y: 480, w: 1500, h: 60 }],
     oneways: [{ x: 590, y: 372, w: 140, h: 8 }, { x: 740, y: 352, w: 140, h: 8 }],
     ladders: [],
-    spikes: [{ x: 360, y: 456, w: 56, h: 24 }],
+    spikes: [{ x: 360, y: 456, w: 46, h: 24 }],
     zones: [{ x: 620, y: 380, w: 180, h: 100, type: 'purple' }],
     plates: [], doors: [], movers: [],
     goals: [{ x: 1320, y: 380, w: 34, h: 100, owner: 'mukuro' }]
@@ -633,7 +621,7 @@ function buildLevels() {
     spawn: { mukuro: { x: 110, y: 450 } },
     solids: [{ x: 0, y: 480, w: 620, h: 60 }, { x: 1080, y: 480, w: 670, h: 60 }],
     oneways: [], ladders: [],
-    spikes: [{ x: 1190, y: 456, w: 50, h: 24 }, { x: 1420, y: 456, w: 50, h: 24 }],
+    spikes: [{ x: 1190, y: 456, w: 46, h: 24 }, { x: 1420, y: 456, w: 46, h: 24 }],
     zones: [{ x: 1290, y: 380, w: 80, h: 100, type: 'purple' }, { x: 1500, y: 380, w: 70, h: 100, type: 'purple' }],
     plates: [], doors: [],
     movers: [{ x1: 620, y1: 480, x2: 950, y2: 480, w: 130, h: 14, speed: 1.6 }],
@@ -646,7 +634,7 @@ function buildLevels() {
     solids: [{ x: 0, y: 480, w: 1560, h: 60 }],
     oneways: [{ x: 670, y: 372, w: 140, h: 8 }, { x: 740, y: 352, w: 140, h: 8 }],
     ladders: [],
-    spikes: [{ x: 400, y: 456, w: 56, h: 24 }],
+    spikes: [{ x: 400, y: 456, w: 46, h: 24 }],
     zones: [{ x: 700, y: 380, w: 180, h: 100, type: 'cyan' }],
     plates: [], doors: [], movers: [],
     goals: [{ x: 1380, y: 380, w: 34, h: 100, owner: 'chrome' }]
@@ -669,7 +657,7 @@ function buildLevels() {
     spawn: { chrome: { x: 110, y: 450 } },
     solids: [{ x: 0, y: 480, w: 660, h: 60 }, { x: 1120, y: 480, w: 680, h: 60 }],
     oneways: [], ladders: [],
-    spikes: [{ x: 1240, y: 456, w: 50, h: 24 }, { x: 1480, y: 456, w: 50, h: 24 }],
+    spikes: [{ x: 1240, y: 456, w: 46, h: 24 }, { x: 1480, y: 456, w: 46, h: 24 }],
     zones: [{ x: 1340, y: 380, w: 90, h: 100, type: 'cyan' }],
     plates: [], doors: [],
     movers: [{ x1: 660, y1: 480, x2: 990, y2: 480, w: 130, h: 14, speed: 1.5 }],
@@ -1001,6 +989,7 @@ function loadLevel() {
 }
 
 function startMode(idx) {
+  if (isTouch && idx === 0) idx = 1;   // 手机端不进双人模式
   state.menuIndex = idx;
   state.modeKey = ['coop', 'mukuro', 'chrome'][idx];
   state.levelIndex = 0;
@@ -1652,6 +1641,19 @@ function setMode(m) {
   document.getElementById('pads').style.display = (m === 'play' && isTouch) ? 'block' : 'none';
 }
 
+/* 手机端只开放单人：双人协作是电脑端专属 */
+function visibleModes() {
+  return isTouch ? [1, 2] : [0, 1, 2];
+}
+
+function menuStep(d) {
+  var order = visibleModes(), pos = 0, i;
+  for (i = 0; i < order.length; i++) if (order[i] === state.menuIndex) pos = i;
+  pos = (pos + d + order.length) % order.length;
+  state.menuIndex = order[pos];
+  highlightMenu();
+}
+
 function highlightMenu() {
   var btns = menuScreen.getElementsByTagName('button'), i;
   for (i = 0; i < btns.length; i++) {
@@ -1935,9 +1937,9 @@ document.getElementById('btnDl').addEventListener('click', function () { downloa
    ============================================================ */
 function onPress(code) {
   if (state.mode === 'menu') {
-    if (code === 'ArrowUp' || code === 'KeyW') { state.menuIndex = (state.menuIndex + 2) % 3; highlightMenu(); return; }
-    if (code === 'ArrowDown' || code === 'KeyS') { state.menuIndex = (state.menuIndex + 1) % 3; highlightMenu(); return; }
-    if (code === 'Digit1' || code === 'Numpad1') { startMode(0); return; }
+    if (code === 'ArrowUp' || code === 'KeyW') { menuStep(-1); return; }
+    if (code === 'ArrowDown' || code === 'KeyS') { menuStep(1); return; }
+    if (code === 'Digit1' || code === 'Numpad1') { if (!isTouch) startMode(0); return; }
     if (code === 'Digit2' || code === 'Numpad2') { startMode(1); return; }
     if (code === 'Digit3' || code === 'Numpad3') { startMode(2); return; }
     if (code === 'Enter' || code === 'Space') { startMode(state.menuIndex); return; }
@@ -1978,10 +1980,16 @@ function onRelease(code) {
    尺寸 / 方向 / 可见性
    ============================================================ */
 function resize() {
-  var w = window.innerWidth || document.documentElement.clientWidth;
-  var h = window.innerHeight || document.documentElement.clientHeight;
+  var iw = window.innerWidth || document.documentElement.clientWidth || 960;
+  var ih = window.innerHeight || document.documentElement.clientHeight || 540;
+
+  // 手机竖屏不弹提示：直接把整块画面转 90°，玩家把手机一横，画面自动摆正
+  var rot = isTouch && iw < ih;
+  var availW = rot ? ih : iw;
+  var availH = rot ? iw : ih;
+
   var dpr = Math.min(window.devicePixelRatio || 1, CONFIG.DPR_MAX);
-  var s = Math.min(w / VW, h / VH);
+  var s = Math.min(availW / VW, availH / VH);
   var cssW = Math.floor(VW * s), cssH = Math.floor(VH * s);
 
   cv.style.width = cssW + 'px';
@@ -1993,18 +2001,20 @@ function resize() {
 
   wrap.style.width = cssW + 'px';
   wrap.style.height = cssH + 'px';
-}
 
-function checkOrientation() {
-  if (!isTouch) return;
-  var portrait = false;
-  try {
-    portrait = window.matchMedia('(orientation: portrait)').matches;
-  } catch (e) {
-    portrait = (window.innerHeight || 0) > (window.innerWidth || 0);
+  if (rot) {
+    wrap.style.position = 'fixed';
+    wrap.style.left = '50%';
+    wrap.style.top = '50%';
+    wrap.style.transformOrigin = 'center center';
+    wrap.style.transform = 'translate(-50%,-50%) rotate(90deg)';
+  } else {
+    wrap.style.position = '';
+    wrap.style.left = '';
+    wrap.style.top = '';
+    wrap.style.transformOrigin = '';
+    wrap.style.transform = '';
   }
-  var el = document.getElementById('portrait');
-  if (portrait) addClass(el, 'show'); else removeClass(el, 'show');
 }
 
 /* 切后台暂停：停 rAF、停计时 */
@@ -2059,7 +2069,8 @@ function saveLastMode(idx) {
 ( function loadLastMode() {
   try {
     var v = parseInt(localStorage.getItem('flm_last_mode'), 10);
-    if (v >= 0 && v <= 2) state.menuIndex = v;
+    if (v >= 1 && v <= 2) state.menuIndex = v;
+    else if (v === 0 && !isTouch) state.menuIndex = 0;
   } catch (e) {}
 })();
 
@@ -2087,7 +2098,6 @@ function boot() {
   if (isWeChat) addClass(document.getElementById('wechatTip'), 'show');
 
   resize();
-  checkOrientation();
 
   // 先画一屏「准备中」，避免闪白
   ctx.fillStyle = '#000';
@@ -2098,13 +2108,26 @@ function boot() {
   ctx.textBaseline = 'middle';
   ctx.fillText('准备中…', VW / 2, VH / 2);
 
+  // 手机端：双人协作入口隐藏，只留两个单人模式
+  if (isTouch) {
+    if (state.menuIndex === 0) state.menuIndex = 1;
+    var coopBtn = menuScreen.querySelector('[data-mode="0"]');
+    if (coopBtn) coopBtn.style.display = 'none';
+    var b1 = menuScreen.querySelector('[data-mode="1"] .mb1');
+    var b2 = menuScreen.querySelector('[data-mode="2"] .mb1');
+    if (b1) b1.textContent = '① 单人 · 六道骸';
+    if (b2) b2.textContent = '② 单人 · 库洛姆';
+    var hintText = menuScreen.querySelector('.mHint');
+    if (hintText) hintText.textContent = '点一下就开始 · 手机只开放单人模式';
+  }
+
   highlightMenu();
   buildPads();
   setMode('menu');
 
   // 调试直达：#coop-2 / #mukuro-1 / #chrome-3（不影响正常玩法）
   var m = /^#(coop|mukuro|chrome)([123])$/.exec(window.location.hash);
-  if (m) {
+  if (m && !(isTouch && m[1] === 'coop')) {
     state.modeKey = m[1];
     state.levelIndex = parseInt(m[2], 10) - 1;
     state.totalTime = 0;
@@ -2113,9 +2136,9 @@ function boot() {
 
   startLoop();
 
-  window.addEventListener('resize', function () { resize(); checkOrientation(); });
+  window.addEventListener('resize', function () { resize(); });
   window.addEventListener('orientationchange', function () {
-    setTimeout(function () { resize(); checkOrientation(); }, 120);
+    setTimeout(function () { resize(); }, 120);
   });
   document.addEventListener('visibilitychange', onVisibility);
 
@@ -2129,6 +2152,15 @@ boot();
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
 
 
 
