@@ -520,7 +520,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.9.1',
+  VERSION: 'v1.9.2',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -3120,7 +3120,7 @@ function updateCamera(instant) {
   }
   if (min > max) { min = 100; max = 200; }
   var mid = (min + max) / 2;
-  var dz = (state.modeKey === 'coop') ? 12 : 8;          // 死区半宽：压到很小，相机几乎始终跟随，匀速平移时角色稳在屏幕
+  var dz = (state.modeKey === 'coop') ? 4 : 2;           // 死区半宽：压到 2px，匀速平移时相机几乎完全同步
   var viewMid = state.camX + VW / 2;
   var target = mid - VW / 2;
   if (!instant && Math.abs(mid - viewMid) < dz) target = state.camX;   // 死区内不动，防抖
