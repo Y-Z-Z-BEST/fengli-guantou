@@ -424,7 +424,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.4.0',
+  VERSION: 'v1.5.0',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -732,7 +732,7 @@ var QR = (function () {
 function buildLevels() {
   /* ================= 双人图（4 关） ================= */
   var coop1 = {
-    name: '觉醒', w: 1500, tip: '两人各自跳过尖刺，走进自己的门',
+    name: '觉醒', w: 1500, tip: '两人各自跳过尖刺，走进自己的门（空中再按跳＝二段跳）',
     spawn: { mukuro: { x: 110, y: 450 }, chrome: { x: 176, y: 450 } },
     solids: [{ x: 0, y: 480, w: 1500, h: 60 }],
     oneways: [], ladders: [],
@@ -789,7 +789,7 @@ function buildLevels() {
 
   /* ================= 骸图（4 关） ================= */
   var mk1 = {
-    name: '雾起', w: 1500, tip: '紫雾对骸无害，直接穿过去就是捷径',
+    name: '雾起', w: 1500, tip: '紫雾对骸无害，直接穿过去就是捷径（空中再按跳＝二段跳）',
     spawn: { mukuro: { x: 110, y: 450 } },
     solids: [{ x: 0, y: 480, w: 1500, h: 60 }],
     oneways: [{ x: 590, y: 372, w: 140, h: 8 }, { x: 740, y: 352, w: 140, h: 8 }],
@@ -843,7 +843,7 @@ function buildLevels() {
 
   /* ================= 库洛姆图（4 关） ================= */
   var ch1 = {
-    name: '幻影', w: 1560, tip: '青幻影对库洛姆无害，直接穿过去就是捷径',
+    name: '幻影', w: 1560, tip: '青幻影对库洛姆无害，直接穿过去就是捷径（空中再按跳＝二段跳）',
     spawn: { chrome: { x: 110, y: 450 } },
     solids: [{ x: 0, y: 480, w: 1560, h: 60 }],
     oneways: [{ x: 670, y: 372, w: 140, h: 8 }, { x: 740, y: 352, w: 140, h: 8 }],
@@ -1288,6 +1288,7 @@ function makeChar(kind, sp, modeKey) {
   return {
     kind: kind, x: sp.x, y: sp.y, vx: 0, vy: 0, facing: 1,
     onGround: false, onLadder: false, coyote: 0, jumpBuf: 0, jumping: false,
+    airJumps: 1,                       /* 还能在空中跳几次（落地重置为 1，即二段跳） */
     ride: null, alive: true, deadTimer: 0, bob: 0, keys: keysFor(kind, modeKey || 'mukuro')
   };
 }
@@ -1388,9 +1389,19 @@ function stepChar(c, L) {
   c.onLadder = !!lad;
 
   // 跳跃（在梯子上时上键用于攀爬）
-  if (c.jumpBuf > 0 && !c.onLadder && (c.onGround || c.coyote > 0)) {
-    c.vy = JUMP_V; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.jumping = true;
-    spawnDust(c, 4); sfx('jump');
+  if (c.jumpBuf > 0 && !c.onLadder) {
+    if (c.onGround || c.coyote > 0) {                       // 第一段：地面 / 土狼时间
+      c.vy = JUMP_V; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.jumping = true;
+      c.airJumps = 1;
+      spawnDust(c, 4); sfx('jump');
+    } else if (c.airJumps > 0) {                            // 第二段：空中再按一次
+      c.vy = JUMP_V * 0.9;
+      c.airJumps--;
+      c.jumpBuf = 0; c.jumping = true;
+      sfx('jump2');
+      spawnBurst(c.x + CH_W / 2, c.y + CH_H,
+                 c.kind === 'mukuro' ? '160,124,255' : '120,220,255', 10);
+    }
   }
   if (c.jumpBuf > 0 && c.onLadder && c.onGround === false) {   // 梯子上按跳：脱手跳开
     c.onLadder = false; c.vy = JUMP_V * 0.8; c.jumpBuf = 0; c.jumping = true; sfx('jump');
@@ -1415,6 +1426,7 @@ function stepChar(c, L) {
     resolveV(c, L, prevY);
     if (c.onGround) {
       c.jumping = false;
+      c.airJumps = 1;                     // 落地补满二段跳
       if (wasAir && fallV > 3) spawnDust(c, 6);
     }
   }
@@ -1875,6 +1887,7 @@ function sfx(name) {
   else if (name === 'hit') { beep(140, 0.1, 'square', 0.05); }
   else if (name === 'laser') { beep(1200, 0.05, 'sawtooth', 0.03); beep(900, 0.05, 'sawtooth', 0.02, 0.04); }
   else if (name === 'spring') { beep(660, 0.06, 'square', 0.05); beep(1100, 0.08, 'square', 0.03, 0.05); }
+  else if (name === 'jump2') { beep(720, 0.07, 'square', 0.05); beep(1080, 0.06, 'square', 0.035, 0.05); }
 }
 
 var shakeT = 0, shakeMag = 0;
@@ -2349,7 +2362,7 @@ function castSkill(c, idx) {
   c.castT = 8;
   sfx('skill');
   if (c.kind === 'chrome') { chromeSkill(c, idx); return; }
-  if (idx === 0) { c.floatT = 180; c.airJump = true; }
+  if (idx === 0) { c.floatT = 180; c.airJumps = 1; }
   else if (idx === 1) { c.seeT = 120; }
   else if (idx === 2) { c.dashT = 18; c.dashDir = c.facing; }
   else if (idx === 3) { c.rageT = 36; }
@@ -2737,7 +2750,7 @@ function tick() {
         c.y = cp0 ? cp0.y - CH_H - 12 : sp0.y;
         c.vx = 0; c.vy = 0; c.alive = true; c.deadTimer = 0;
         c.onGround = false; c.onLadder = false;
-        c.coyote = 0; c.jumpBuf = 0; c.ride = null; c.facing = 1;
+        c.coyote = 0; c.jumpBuf = 0; c.ride = null; c.facing = 1; c.airJumps = 1;
         c.invulnT = 24;
         c.atk = null;
       }
