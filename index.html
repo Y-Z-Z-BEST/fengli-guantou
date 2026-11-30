@@ -520,7 +520,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.9.0',
+  VERSION: 'v1.9.1',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -3120,13 +3120,13 @@ function updateCamera(instant) {
   }
   if (min > max) { min = 100; max = 200; }
   var mid = (min + max) / 2;
-  var dz = (state.modeKey === 'coop') ? 60 : 40;         // 死区半宽：双人 120 / 单人 80
+  var dz = (state.modeKey === 'coop') ? 12 : 8;          // 死区半宽：压到很小，相机几乎始终跟随，匀速平移时角色稳在屏幕
   var viewMid = state.camX + VW / 2;
   var target = mid - VW / 2;
   if (!instant && Math.abs(mid - viewMid) < dz) target = state.camX;   // 死区内不动，防抖
   target = clamp(target, 0, Math.max(0, level.w - VW));
   if (instant) state.camX = target;
-  else state.camX += (target - state.camX) * 0.15;
+  else state.camX += (target - state.camX) * 0.22;
 }
 
 /* ============================================================
@@ -3526,7 +3526,7 @@ function drawCinemaCached(cam, v) {
     bgCtx2 = bgCanvas.getContext('2d');
     bgCamKey = null; bgVKey = null;
   }
-  var key = Math.round(cam / 4);
+  var key = Math.round(cam);          /* 相机是整数像素，按 1px 精度缓存，避免背景 4px 一跳 */
   if (key !== bgCamKey || v !== bgVKey) {
     var keep = ctx;
     ctx = bgCtx2;
@@ -5923,6 +5923,13 @@ function refreshPlayerUI() {
 function showNameScreen() {
   var ns = document.getElementById('nameScreen');
   if (!ns) return;
+  /* 手机竖屏时页面整体旋转过，输入法键盘仍是竖的；取名时临时取消旋转，让键盘和屏幕同向 */
+  try {
+    wrap.style.transform = '';
+    wrap.style.position = '';
+    wrap.style.left = '';
+    wrap.style.top = '';
+  } catch (e) {}
   addClass(ns, 'show');
   var inp = document.getElementById('nameInput');
   if (inp) { inp.value = ''; setTimeout(function () { try { inp.focus(); } catch (e) {} }, 120); }
@@ -5932,6 +5939,7 @@ function showNameScreen() {
 function hideNameScreen() {
   var ns = document.getElementById('nameScreen');
   if (ns) removeClass(ns, 'show');
+  try { resize(); } catch (e) {}      /* 恢复旋转（横屏游戏画面） */
 }
 
 function startAsPlayer(id, name) {
