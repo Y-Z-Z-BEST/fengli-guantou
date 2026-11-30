@@ -534,7 +534,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v2.0.0',
+  VERSION: 'v2.0.1',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -548,7 +548,7 @@ var cv = document.getElementById('game');
 var ctx = cv.getContext('2d');
 var wrap = document.getElementById('wrap');
 
-var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /[?&]touch=1/.test(location.search);
 var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 var PLACEHOLDER = CONFIG.QR_URL.indexOf('example.com') >= 0;
 
@@ -1398,6 +1398,49 @@ window.addEventListener('blur', function () {
 
 /* 触摸按键：pointerId -> 按键，支持两人同时按 */
 var pointerMap = {};
+/* 摇杆的复位回调集合：换关/切后台时统一清，避免旧指针卡住 */
+var stickResets = [];
+
+/* 兜底：不管手指在哪抬起，都释放对应指针（手机上抬手事件偶尔会丢） */
+function forceEndPointer(id) {
+  var rec = pointerMap[id];
+  if (rec) {
+    delete pointerMap[id];
+    try { removeClass(rec.el, 'on'); } catch (e) {}
+    if (rec.code) { try { releaseKey(rec.code); } catch (e) {} }
+  }
+}
+function onGlobalPointerEnd(e) {
+  forceEndPointer(e.pointerId);
+  /* 摇杆也一起收：手指抬在元素外也不会卡住 */
+  for (var i = 0; i < stickResets.length; i++) {
+    try { stickResets[i](e.pointerId); } catch (err) {}
+  }
+}
+document.addEventListener('pointerup', onGlobalPointerEnd, true);
+document.addEventListener('pointercancel', onGlobalPointerEnd, true);
+
+/* 把所有按键/摇杆状态强制归零：换关、切后台、失焦时调用 */
+function releaseAllInput() {
+  var k, pid, rec;
+  for (pid in pointerMap) {
+    if (!pointerMap.hasOwnProperty(pid)) continue;
+    rec = pointerMap[pid];
+    try { removeClass(rec.el, 'on'); } catch (e) {}
+    if (rec.code) { try { releaseKey(rec.code); } catch (e) {} }
+  }
+  pointerMap = {};
+  for (k in keyState) {
+    if (!keyState.hasOwnProperty(k)) continue;
+    if (keyState[k]) {
+      keyState[k] = 0;
+      try { onRelease(k); } catch (e) {}
+    }
+  }
+  for (k = 0; k < stickResets.length; k++) {
+    try { stickResets[k](); } catch (e) {}
+  }
+}
 
 function bindPad(btn) {
   var code = btn.getAttribute('data-code');
@@ -5185,7 +5228,8 @@ function mkStick(codes) {
     releaseKey(codes.left); releaseKey(codes.right);
   }
   el.addEventListener('pointerdown', function (e) {
-    if (pid !== null) return;
+    /* 关键：不管之前有没有残留指针，新按下一定接管，避免一次丢抬起就永久卡死 */
+    if (pid !== null) reset();
     pid = e.pointerId;
     addClass(el, 'on');
     var r = el.getBoundingClientRect();
@@ -5203,6 +5247,10 @@ function mkStick(codes) {
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
   el.addEventListener('lostpointercapture', end);
+  /* 无参调用 = 全部复位；带 pointerId = 只有匹配的那根手指才复位 */
+  stickResets.push(function (freedId) {
+    if (freedId === undefined || freedId === pid) reset();
+  });
   return el;
 }
 
@@ -5227,6 +5275,8 @@ function mkLadderBtn(dir, upCode, downCode) {
 }
 
 function buildPads() {
+  releaseAllInput();                /* 重建按键前先清状态，否则旧按键会一直按着 */
+  stickResets.length = 0;
   var rowL = document.getElementById('rowL');
   var rowR = document.getElementById('rowR');
   clearEl(rowL); clearEl(rowR); clearEl(ladL); clearEl(ladR);
@@ -6348,6 +6398,10 @@ function boot() {
     setTimeout(function () { resize(); }, 120);
   });
   document.addEventListener('visibilitychange', onVisibility);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) releaseAllInput();     // 切走后抬手事件必丢，先清
+  });
+  window.addEventListener('blur', releaseAllInput);
 
   // 浏览器要求：首次交互后才能出声
   document.addEventListener('pointerdown', audioInit, true);
