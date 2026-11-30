@@ -370,6 +370,10 @@
         <span class="mb1">② 双人协作</span>
         <span class="mb2">骸 + 库洛姆同屏 · 同一台电脑</span>
       </button>
+      <button class="modeBtn bigBtn" data-act="endless" id="btnEndless" style="display:none;">
+        <span class="mb1">③ 无尽模式</span>
+        <span class="mb2">随机生成 · 三命 · 看你能跑到第几段</span>
+      </button>
     </div>
     <div class="mUtils">
       <button class="uBtn" id="btnShop">凤梨商店</button>
@@ -417,6 +421,16 @@
       <div class="stack" style="margin-top:6px;">
         <button class="pBtn" id="lvBack">返 回</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 无尽模式结算 -->
+  <div id="endlessOverScreen" class="screen">
+    <div class="panelTitle" id="endlessTitle">无尽结束</div>
+    <div class="panelSub" id="endlessInfo">—</div>
+    <div class="stack">
+      <button class="pBtn pri" id="btnEndlessAgain">再来一次</button>
+      <button class="pBtn" id="btnEndlessBack">回主菜单</button>
     </div>
   </div>
 
@@ -520,7 +534,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.9.2',
+  VERSION: 'v2.0.0',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -1293,8 +1307,11 @@ var state = {
   expGain: 0,
   parBonus: 0,
   levelFlash: 0,
-  whiteFlash: 0
+  whiteFlash: 0,
+  endlessActive: false,
+  endless: null          /* { seg, lives, seed } 无尽模式状态 */
 };
+var ENDLESS_LIVES = 3;
 var level = null;
 var chars = [];
 var particles = [];
@@ -1678,9 +1695,186 @@ function updateParticles() {
 /* ============================================================
    关卡装载
    ============================================================ */
-function loadLevel() {
-  var all = buildLevels();
-  level = all[state.modeKey][state.levelIndex];
+/* ============================================================
+   无尽模式：程序化生成关卡 + 可达性算法校验
+   —— 生成后逐 x 采样检查「没有落脚面的区间宽度」，超过跳距就重生成
+   ============================================================ */
+function endlessRng(seed) {
+  var t = seed >>> 0;
+  return function () {
+    t += 0x6D2B79F5;
+    var r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* 段号决定可用机关：0-9 基础、10-19 加激光落石、20-29 加碎裂与移动刺、30+ 全开 */
+function endlessPool(seg) {
+  var pool = ['spike', 'gap', 'mover', 'spring', 'plat'];
+  if (seg >= 10) pool.push('laser', 'rock');
+  if (seg >= 20) pool.push('crumble', 'spikemover');
+  if (seg >= 30) pool.push('lift');
+  return pool;
+}
+
+function endlessGen(seg, seed) {
+  var rnd = endlessRng((seed || 1) * 131 + seg * 7919 + 17);
+  var diff = Math.min(1, seg / 40);
+  var w = Math.round(1500 + Math.min(seg, 40) * 28);
+  var GY = 480;
+  var L = {
+    name: '第 ' + (seg + 1) + ' 段',
+    tip: '',
+    w: w,
+    spawn: { mukuro: { x: 70, y: 440 }, chrome: { x: 70, y: 440 } },
+    solids: [{ x: 0, y: GY, w: 250, h: 60 }],
+    oneways: [], ladders: [], spikes: [], zones: [],
+    plates: [], doors: [], movers: [], wraiths: [],
+    cans: [], goals: [{ x: w - 170, y: 380, w: 34, h: 100, owner: 'any' }],
+    springs: [], crumbles: [], rocks: [], lasers: [], portals: [], lifts: [], chase: null
+  };
+  var pool = endlessPool(seg);
+  var x = 250;
+  var groundOpen = true;          /* 当前地面是否延续 */
+  var canSlots = [];
+
+  function pick() { return pool[Math.floor(rnd() * pool.length)]; }
+  function R(a, b) { return a + rnd() * (b - a); }
+
+  while (x < w - 360) {
+    var kind = pick();
+    var segW = Math.round(R(240, 380));
+
+    if (kind === 'gap') {
+      /* 坑：先断地，再按宽度决定给不给摆渡平台 */
+      var gw = Math.round(R(70, 90 + diff * 40));       /* 70–130 */
+      var useMover = gw > 95 || rnd() < 0.35;
+      var gapStart = x;
+      x += gw;
+      if (useMover) {
+        L.movers.push({ x1: gapStart + 8, y1: GY - 10, x2: gapStart + gw - 8, y2: GY - 10, w: 86, h: 14, speed: R(1.2, 1.8) });
+      }
+      L.solids.push({ x: x, y: GY, w: Math.max(160, segW), h: 60 });
+      x += Math.max(160, segW);
+    } else if (kind === 'spike') {
+      L.solids.push({ x: x, y: GY, w: segW, h: 60 });
+      var n = 1 + Math.floor(diff * 2 + rnd() * 1.5);
+      for (var si = 0; si < n; si++) {
+        L.spikes.push({ x: Math.round(x + 60 + si * 110 + rnd() * 20), y: GY - 24, w: 46, h: 24 });
+      }
+      x += segW;
+    } else if (kind === 'plat') {
+      L.solids.push({ x: x, y: GY, w: segW, h: 60 });
+      var py = Math.round(GY - R(92, 128));
+      L.oneways.push({ x: Math.round(x + 40), y: py, w: Math.round(R(110, 170)), h: 8 });
+      canSlots.push({ x: Math.round(x + 70), y: py - 22 });
+      x += segW;
+    } else if (kind === 'spring') {
+      L.solids.push({ x: x, y: GY, w: segW, h: 60 });
+      L.springs.push({ x: Math.round(x + segW / 2), y: GY - 24, w: 46, h: 24, spring: true });
+      var hy = Math.round(GY - R(130, 175));
+      L.oneways.push({ x: Math.round(x + segW / 2 + 60), y: hy, w: 120, h: 8 });
+      x += segW;
+    } else if (kind === 'mover') {
+      L.solids.push({ x: x, y: GY, w: Math.round(segW * 0.5), h: 60 });
+      var mStart = x + Math.round(segW * 0.5);
+      L.movers.push({ x1: mStart, y1: GY - 10, x2: mStart + 130, y2: GY - 10, w: 86, h: 14, speed: R(1.2, 1.8) });
+      L.solids.push({ x: mStart + 210, y: GY, w: Math.max(150, Math.round(segW * 0.6)), h: 60 });
+      x = mStart + 210 + Math.max(150, Math.round(segW * 0.6));
+    } else if (kind === 'laser') {
+      L.solids.push({ x: x, y: GY, w: segW, h: 60 });
+      L.lasers.push({ x: Math.round(x + segW / 2), y: GY - 120, w: 18, h: 120, period: Math.round(R(100, 140)), duty: Math.round(R(45, 65)), t: 0 });
+      x += segW;
+    } else if (kind === 'rock') {
+      L.solids.push({ x: x, y: GY, w: segW, h: 60 });
+      L.rocks.push({ x: Math.round(x + segW / 2), y: GY, t: Math.floor(rnd() * 60) });
+      x += segW;
+    } else if (kind === 'crumble') {
+      L.solids.push({ x: x, y: GY, w: Math.round(segW * 0.4), h: 60 });
+      var cs = x + Math.round(segW * 0.4) + 30;
+      L.crumbles.push({ x: cs, y: GY - 40, w: 64, h: 12, crumble: true });
+      L.crumbles.push({ x: cs + 130, y: GY - 40, w: 64, h: 12, crumble: true });
+      L.solids.push({ x: cs + 250, y: GY, w: Math.max(160, Math.round(segW * 0.5)), h: 60 });
+      x = cs + 250 + Math.max(160, Math.round(segW * 0.5));
+    } else if (kind === 'spikemover') {
+      L.solids.push({ x: x, y: GY, w: segW, h: 60 });
+      L.movers.push({ x1: x + 40, y1: GY - 74, x2: x + segW - 140, y2: GY - 74, w: 110, h: 26, speed: R(1.5, 2.0), spike: true });
+      x += segW;
+    } else {            /* lift：气流之上还有落脚平台，不靠气流也跳得过去 */
+      L.solids.push({ x: x, y: GY, w: Math.round(segW * 0.5), h: 60 });
+      var lx = x + Math.round(segW * 0.5);
+      L.lifts.push({ x: lx, y: GY - 300, w: 100, h: 300, power: 1.55 });
+      L.solids.push({ x: lx + 100, y: GY, w: Math.max(150, Math.round(segW * 0.5)), h: 60 });
+      x = lx + 100 + Math.max(150, Math.round(segW * 0.5));
+    }
+
+    /* 抽空放罐头 */
+    if (canSlots.length < 3 && rnd() < 0.45) canSlots.push({ x: Math.round(x - 90), y: GY - 40 });
+  }
+
+  /* 收尾：终点平台 */
+  L.solids.push({ x: Math.max(x, w - 340), y: GY, w: Math.max(340, w - Math.max(x, w - 340)), h: 60 });
+  L.cans = canSlots.slice(0, 3);
+  while (L.cans.length < 3) L.cans.push({ x: Math.round(w * (0.35 + L.cans.length * 0.2)), y: GY - 40 });
+  /* 关底地面补齐到终点门 */
+  var last = L.solids[L.solids.length - 1];
+  if (last.x + last.w < w - 40) L.solids.push({ x: last.x + last.w, y: GY, w: w - (last.x + last.w), h: 60 });
+  return L;
+}
+
+/* 可达性校验：任何没有落脚面的区间都不能超过 110px（跳距下限） */
+function endlessReachable(L) {
+  var x, i, gapStart = -1, maxGap = 0, has;
+  for (x = 50; x < L.w - 60; x += 10) {
+    has = false;
+    for (i = 0; i < L.solids.length; i++) {
+      if (x >= L.solids[i].x - 8 && x <= L.solids[i].x + L.solids[i].w + 8) { has = true; break; }
+    }
+    if (!has) for (i = 0; i < L.oneways.length; i++) {
+      if (x >= L.oneways[i].x - 8 && x <= L.oneways[i].x + L.oneways[i].w + 8) { has = true; break; }
+    }
+    if (!has) for (i = 0; i < L.crumbles.length; i++) {
+      if (x >= L.crumbles[i].x - 8 && x <= L.crumbles[i].x + L.crumbles[i].w + 8) { has = true; break; }
+    }
+    if (!has) for (i = 0; i < L.movers.length; i++) {
+      var lo = Math.min(L.movers[i].x1, L.movers[i].x2) - 8;
+      var hi = Math.max(L.movers[i].x1, L.movers[i].x2) + L.movers[i].w + 8;
+      if (x >= lo && x <= hi) { has = true; break; }
+    }
+    if (!has) for (i = 0; i < L.lifts.length; i++) {
+      if (x >= L.lifts[i].x - 8 && x <= L.lifts[i].x + L.lifts[i].w + 8) { has = true; break; }
+    }
+    if (!has) { if (gapStart < 0) gapStart = x; }
+    else if (gapStart >= 0) {
+      if (x - gapStart > maxGap) maxGap = x - gapStart;
+      gapStart = -1;
+    }
+  }
+  return maxGap <= 110;
+}
+
+/* 生成一段可通的关卡：最多重试 40 次，实在不行退化成纯平地板 */
+function endlessMake(seg, seed) {
+  var L = null, i;
+  for (i = 0; i < 40; i++) {
+    L = endlessGen(seg, (seed || 1) + i * 97);
+    if (endlessReachable(L)) return L;
+  }
+  /* 兜底：一条平地 + 几个安全尖刺 */
+  var w = 1500 + Math.min(seg, 40) * 28;
+  L = endlessGen(0, 1);
+  L.w = w;
+  L.solids = [{ x: 0, y: 480, w: w, h: 60 }];
+  L.oneways = []; L.spikes = []; L.movers = []; L.springs = [];
+  L.crumbles = []; L.lasers = []; L.rocks = []; L.lifts = [];
+  L.goals = [{ x: w - 170, y: 380, w: 34, h: 100, owner: 'any' }];
+  return L;
+}
+
+function loadLevel(customLevel) {
+  var all = customLevel ? null : buildLevels();
+  level = customLevel || all[state.modeKey][state.levelIndex];
   var i;
   for (i = 0; i < level.movers.length; i++) {
     var m = level.movers[i];
@@ -1739,6 +1933,7 @@ function loadLevel() {
 }
 
 function startMode(idx) {          /* 0 = 双人，1 = 单人（单人请用 startSolo） */
+  state.endlessActive = false; state.endless = null;
   if (isTouch && idx === 0) idx = 1;
   state.menuIndex = idx;
   state.modeKey = idx === 0 ? 'coop' : 'solo';
@@ -1749,8 +1944,52 @@ function startMode(idx) {          /* 0 = 双人，1 = 单人（单人请用 sta
   loadLevel();
 }
 
+/* ============================================================
+   无尽模式流程
+   ============================================================ */
+function startEndless() {
+  state.menuIndex = 1;
+  state.modeKey = 'solo';
+  state.soloKind = (charPick === 2) ? 'chrome' : 'mukuro';
+  state.levelIndex = 0;
+  state.totalTime = 0;
+  state.endless = { seg: 0, lives: ENDLESS_LIVES, seed: Math.floor(Math.random() * 999983) + 1 };
+  state.endlessActive = true;
+  loadLevel(endlessMake(0, state.endless.seed));
+  toast('无尽模式：三命，跑到哪算哪', 1800);
+}
+
+function endlessPass() {
+  if (!state.endless) return;
+  state.endless.seg++;
+  state.levelIndex = 0;
+  loadLevel(endlessMake(state.endless.seg, state.endless.seed));
+  /* loadLevel 会重建角色，护盾跟着补满 */
+  toast('第 ' + (state.endless.seg + 1) + ' 段　剩 ' + state.endless.lives + ' 命', 1400);
+  sfx('clear');
+}
+
+function endlessOver() {
+  var seg = state.endless ? state.endless.seg : 0;
+  state.endlessActive = false;
+  var best = ACCT.endlessBest || 0;
+  var isNew = seg > best;
+  if (isNew) { ACCT.endlessBest = seg; saveAcct(); }
+  fillEndlessOver(seg, Math.max(best, seg), isNew);
+  setMode('endlessover');
+}
+
+function fillEndlessOver(seg, best, isNew) {
+  var t = document.getElementById('endlessTitle');
+  var i = document.getElementById('endlessInfo');
+  if (t) t.textContent = isNew ? '新纪录！' : '无尽结束';
+  if (i) i.innerHTML = '跑到第 <b>' + (seg + 1) + '</b> 段　·　最高纪录 <b>' + Math.max(best, 1) + '</b> 段' +
+    (isNew ? '<br><span class="pin"></span><b>刷新了个人最好成绩</b>' : '');
+}
+
 /* 单人：指定角色 + 指定关卡 */
 function startSolo(li) {
+  state.endlessActive = false; state.endless = null;
   state.menuIndex = 1;
   state.modeKey = 'solo';
   state.soloKind = (charPick === 2) ? 'chrome' : 'mukuro';
@@ -1768,7 +2007,10 @@ function toMenu() {
   chars = [];
   particles.length = 0;
   state.camX = 0;
+  state.endlessActive = false;      /* 退出无尽，别把状态带进普通关卡 */
+  state.endless = null;
   highlightMenu();
+  updateMenuStars();
 }
 
 /* ============================================================
@@ -1941,6 +2183,17 @@ function kill(c) {
     toast('格挡！还剩 ' + c.shield + ' 次', 1200);
     return;
   }
+  /* 无尽模式：先扣命，命尽就结束 */
+  if (state.endlessActive && state.endless) {
+    state.endless.lives--;
+    if (state.endless.lives <= 0) {
+      c.alive = false; c.deadTimer = 44; c.vx = 0; c.vy = 0;
+      state.deaths++;
+      endlessOver();
+      return;
+    }
+    toast('还剩 ' + state.endless.lives + ' 命', 900);
+  }
   c.alive = false; c.deadTimer = 44; c.vx = 0; c.vy = 0;
   state.deaths++;
   spawnDeath(c);
@@ -2058,6 +2311,17 @@ function checkPlates(L) {
 function checkGoals(L) {
   var i, c, ch, g;
   if (!L.goals.length) return;
+  if (state.endlessActive) {              /* 无尽：进门就进下一段 */
+    for (i = 0; i < L.goals.length; i++) {
+      g = L.goals[i];
+      for (c = 0; c < chars.length; c++) {
+        ch = chars[c];
+        if (!ch.alive) continue;
+        if (overlaps(chRect(ch), g)) { endlessPass(); return; }
+      }
+    }
+    return;
+  }
 
   /* 单人：任意角色进入任意一扇门即视为通关 */
   if (state.modeKey === 'solo') {
@@ -4297,8 +4561,12 @@ function keyHint() {
 
 function updateHud() {
   if (!level) return;
-  var l = MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/' + levelCount(state.modeKey);
-  var r = '罐头 ' + state.cansGot + '/3　死亡 ' + state.deaths + '/5　' + fmtTime(state.time);
+  var l = state.endlessActive && state.endless
+    ? ('无尽 · 第 ' + (state.endless.seg + 1) + ' 段　命 ' + state.endless.lives + '/' + ENDLESS_LIVES)
+    : (MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/' + levelCount(state.modeKey));
+  var r = state.endlessActive
+    ? ('罐头 ' + state.cansGot + '/3　' + fmtTime(state.time))
+    : ('罐头 ' + state.cansGot + '/3　死亡 ' + state.deaths + '/5　' + fmtTime(state.time));
   var sc0 = chars[0];
   if (sc0 && sc0.shieldMax > 0 && sc0.alive) r = '盾 ' + sc0.shield + '/' + sc0.shieldMax + '　' + r;
   if (l !== hudCache) { hudL.textContent = l; hudCache = l; }
@@ -4817,6 +5085,7 @@ function refreshSkillPadState() {
 var menuScreen = document.getElementById('menuScreen');
 var pauseScreen = document.getElementById('pauseScreen');
 var clearScreen = document.getElementById('clearScreen');
+var endlessOverScreen = document.getElementById('endlessOverScreen');
 var setScreen = document.getElementById('settingsScreen');
 var onlineScreen = document.getElementById('onlineScreen');
 var playLayer = document.getElementById('playLayer');
@@ -4835,6 +5104,9 @@ function setMode(m) {
   if (showPlay) addClass(playLayer, 'show'); else removeClass(playLayer, 'show');
   if (m === 'pause') addClass(pauseScreen, 'show'); else removeClass(pauseScreen, 'show');
   if (m === 'clear' || m === 'allclear') addClass(clearScreen, 'show'); else removeClass(clearScreen, 'show');
+  if (endlessOverScreen) {
+    if (m === 'endlessover') addClass(endlessOverScreen, 'show'); else removeClass(endlessOverScreen, 'show');
+  }
   if (shopEl && !shopOpen) removeClass(shopEl, 'show');
   if (setScreen) { if (m === 'settings') addClass(setScreen, 'show'); else removeClass(setScreen, 'show'); }
   if (onlineScreen) { if (m === 'online') addClass(onlineScreen, 'show'); else removeClass(onlineScreen, 'show'); }
@@ -5120,6 +5392,16 @@ function updateMenuStars() {
     var co = menuScreen.querySelector('[data-act="coop"]');
     if (co) { co.style.display = 'none'; removeClass(co, 'sel'); }
   }
+  /* 无尽模式：单人 25 关全通后解锁 */
+  var eb = document.getElementById('btnEndless');
+  if (eb) {
+    var unlocked = clearedCount('solo') >= SOLO_LEVELS;
+    eb.style.display = unlocked ? '' : 'none';
+    if (unlocked) {
+      var best = ACCT.endlessBest || 0;
+      eb.querySelector('.mb2').innerHTML = '随机生成 · 三命 · 最高 ' + best + ' 段';
+    }
+  }
 }
 
 /* ================= 设置 / 联机 ================= */
@@ -5180,6 +5462,8 @@ document.getElementById('pauseBtn').addEventListener('click', function () { paus
 document.getElementById('btnResume').addEventListener('click', function () { resumeGame(); });
 document.getElementById('btnRetry').addEventListener('click', function () { retryLevel(); });
 document.getElementById('charOk').addEventListener('click', openLevelSelect);
+document.getElementById('btnEndlessAgain').addEventListener('click', function () { startEndless(); });
+document.getElementById('btnEndlessBack').addEventListener('click', function () { toMenu(); });
 document.getElementById('lvBack').addEventListener('click', closeLevelSelect);
 document.getElementById('charBack').addEventListener('click', closeCharSelect);
 (function () {
@@ -5227,6 +5511,7 @@ document.getElementById('btnNext').addEventListener('click', function () {
     acts[i].addEventListener('click', function () {
       var act = this.getAttribute('data-act');
       if (act === 'coop') { startMode(0); return; }
+      if (act === 'endless') { startEndless(); return; }
       openCharSelect();
     });
   }
@@ -5896,6 +6181,13 @@ window.__FM = {
   get parts() { return particles; },
   get opt() { return OPT; },
   genCrate: function () { spawnCrate(level); return level.crate; },
+  endlessGen: function (seg, seed) { return endlessGen(seg, seed); },
+  endlessMake: function (seg, seed) { return endlessMake(seg, seed); },
+  endlessReach: function (L) { return endlessReachable(L); },
+  startEndless: function () { startEndless(); },
+  kill: function (i) { kill(chars[i || 0]); },
+  chMode: function () { return { mode: state.mode, lives: state.endless ? state.endless.lives : -1, seg: state.endless ? state.endless.seg : -1, active: state.endlessActive }; },
+  refreshMenu: function () { updateMenuStars(); saveAcct(); },
   drop: function (kind) { if (level && level.crate) crateDrop(level.crate); },
   start: function (i) { startMode(i); },
   goto: function (modeKey, idx) { state.modeKey = modeKey; state.levelIndex = idx; state.totalTime = 0; loadLevel(); },
