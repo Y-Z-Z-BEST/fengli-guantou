@@ -392,12 +392,12 @@
         <div class="charCard" data-mode="1">
           <canvas class="charArt" width="300" height="420"></canvas>
           <div class="charName">六道骸</div>
-          <div class="charDesc">雾 · 三叉戟 · Q / E / R</div>
+          <div class="charDesc">机动型 · 跑得快跳得高 · Q/E/R 三段技能</div>
         </div>
         <div class="charCard" data-mode="2">
           <canvas class="charArt" width="300" height="420"></canvas>
           <div class="charName">库洛姆 · 髑髅</div>
-          <div class="charDesc">幻术 · 三叉戟 · V 岩浆柱</div>
+          <div class="charDesc">防御型 · 每关能挡 2 次致命伤 · 幻术 + 岩浆柱</div>
         </div>
       </div>
       <div class="stack" style="margin-top:6px;">
@@ -520,7 +520,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.7.0',
+  VERSION: 'v1.8.0',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -560,7 +560,9 @@ try {
 } catch (e) { LITE = false; }
 
 /* 手感常量（固定 60fps） */
-var LEVELS_PER_MODE = 10;            /* 每套地图 10 关 */
+var LEVELS_PER_MODE = 10;            /* 双人图 10 关 */
+var SOLO_LEVELS = 25;               /* 单人图 25 关 */
+function levelCount(k) { return k === 'solo' ? SOLO_LEVELS : LEVELS_PER_MODE; }
 var CH_W = 22, CH_H = 30;
 var GRAV = 0.85, MAX_FALL = 15.5, MAX_VX = 3.5, ACC = 0.7, FRICTION = 0.75;
 var JUMP_V = -15, COYOTE = 6, BUFFER = 10, AIR_JUMP_MIN = 4, CLIMB_UP = -2.8, CLIMB_DOWN = 2.8;
@@ -1203,10 +1205,66 @@ function buildLevels() {
     L.spawn = { mukuro: { x: sp.x, y: sp.y }, chrome: { x: sp.x, y: sp.y } };
     return L;
   }
+  /* 新 5 关：深渊 / 齿轮 / 逆流 / 天井 / 终章 */
+  var s21 = mkS('mukuro', '深渊', '三个坑连成一片，摆渡平台一次只送一个人', 2400, {
+    solids: [{ x: 0, y: 480, w: 520, h: 60 }, { x: 860, y: 480, w: 380, h: 60 }, { x: 1420, y: 480, w: 320, h: 60 }, { x: 1860, y: 480, w: 540, h: 60 }],
+    movers: [{ x1: 520, y1: 470, x2: 760, y2: 470, w: 110, h: 14, speed: 1.5 },
+             { x1: 1240, y1: 470, x2: 1400, y2: 470, w: 110, h: 14, speed: 1.7 },
+             { x1: 1740, y1: 470, x2: 1850, y2: 470, w: 110, h: 14, speed: 1.3 }],
+    spikes: [{ x: 960, y: 456, w: 46, h: 24 }, { x: 1520, y: 456, w: 46, h: 24 }, { x: 2020, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 300, y: 440 }, { x: 1050, y: 440 }, { x: 1600, y: 440 }]
+  });
+  var s22 = mkS('mukuro', '齿轮', '两组横扫黑刺来回扫，只看空档', 2000, {
+    solids: [{ x: 0, y: 480, w: 2000, h: 60 }],
+    movers: [{ x1: 480, y1: 430, x2: 820, y2: 430, w: 160, h: 26, speed: 1.8, spike: true },
+             { x1: 880, y1: 350, x2: 1180, y2: 350, w: 130, h: 26, speed: 2.0, spike: true },
+             { x1: 1300, y1: 420, x2: 1660, y2: 420, w: 170, h: 26, speed: 1.6, spike: true }],
+    spikes: [{ x: 300, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 240, y: 440 }, { x: 1000, y: 280 }, { x: 1800, y: 440 }]
+  });
+  var s23 = mkS('mukuro', '逆流', '气流托你上高台，半路还有激光拦', 1700, {
+    solids: [{ x: 0, y: 480, w: 1700, h: 60 }, { x: 420, y: 300, w: 220, h: 18 }, { x: 980, y: 240, w: 260, h: 18 }],
+    lifts: [{ x: 660, y: 180, w: 180, h: 300, power: 1.6 }],
+    lasers: [{ x: 900, y: 340, w: 18, h: 140, period: 110, duty: 50, t: 0 }],
+    plates: [{ x: 1020, y: 230, w: 60, h: 10, id: 's23', target: 'd23' }],
+    doors: [{ x: 1330, y: 260, w: 22, h: 220, id: 'd23' }],
+    spikes: [{ x: 300, y: 456, w: 46, h: 24 }, { x: 1500, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 240, y: 440 }, { x: 1060, y: 192 }, { x: 1400, y: 440 }]
+  });
+  var s24 = mkS('mukuro', '天井', '一路往上爬，梯子和碎裂平台交替', 1500, {
+    solids: [{ x: 0, y: 480, w: 1500, h: 60 }, { x: 380, y: 360, w: 240, h: 18 }, { x: 820, y: 240, w: 280, h: 18 }],
+    ladders: [{ x: 350, y: 340, w: 22, h: 140 }, { x: 790, y: 220, w: 22, h: 140 }],
+    crumbles: [{ x: 680, y: 400, w: 64, h: 12, crumble: true }, { x: 1100, y: 330, w: 64, h: 12, crumble: true }],
+    spikes: [{ x: 560, y: 456, w: 46, h: 24 }, { x: 1300, y: 456, w: 46, h: 24 }],
+    plates: [{ x: 860, y: 230, w: 60, h: 10, id: 's24', target: 'd24' }],
+    doors: [{ x: 1180, y: 200, w: 22, h: 280, id: 'd24' }],
+    cans: [{ x: 240, y: 440 }, { x: 470, y: 322 }, { x: 900, y: 202 }]
+  });
+  var s25 = mkS('mukuro', '终章', '坑、激光、落石、气流、传送门，全都来一遍', 2500, {
+    solids: [{ x: 0, y: 480, w: 820, h: 60 }, { x: 1220, y: 480, w: 1280, h: 60 }, { x: 1500, y: 300, w: 380, h: 18 }],
+    movers: [{ x1: 820, y1: 470, x2: 1060, y2: 470, w: 120, h: 14, speed: 1.6 }],
+    lifts: [{ x: 1180, y: 200, w: 120, h: 280, power: 1.55 }],
+    lasers: [{ x: 1780, y: 360, w: 18, h: 120, period: 115, duty: 52, t: 0 }],
+    rocks: [{ x: 1380, y: 480, t: 0 }, { x: 2050, y: 480, t: 45 }],
+    crumbles: [{ x: 1880, y: 430, w: 64, h: 12, crumble: true }],
+    portals: [{ x: 320, y: 380, w: 36, h: 100, pair: 9 }, { x: 1560, y: 200, w: 36, h: 100, pair: 9 }],
+    plates: [{ x: 1600, y: 290, w: 60, h: 10, id: 's25', target: 'd25' }],
+    doors: [{ x: 2160, y: 260, w: 22, h: 220, id: 'd25' }],
+    spikes: [{ x: 1300, y: 456, w: 46, h: 24 }, { x: 2320, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 600, y: 440 }, { x: 1650, y: 252 }, { x: 2250, y: 440 }]
+  });
+
+  var SOLO_NAMES = ['雾起', '幻影', '罐头', '高台', '回廊', '双坑', '碎桥', '弹簧', '气流', '传送',
+                    '激光', '坠落', '交错', '裂', '回声', '追光', '钟摆', '双门', '断桥', '逆风',
+                    '深渊', '齿轮', '逆流', '天井', '终章'];
   var solo = [
-    soloCopy(mk1), soloCopy(ch1), soloCopy(mk3), soloCopy(ch6), soloCopy(mk5),
-    soloCopy(ch5), soloCopy(mk7), soloCopy(ch8), soloCopy(mk9), soloCopy(ch10)
+    soloCopy(mk1), soloCopy(ch1), soloCopy(mk3), soloCopy(mk2), soloCopy(mk5),
+    soloCopy(mk7), soloCopy(mk8), soloCopy(ch8), soloCopy(mk9), soloCopy(ch5),
+    soloCopy(ch4), soloCopy(ch3), soloCopy(coop6), soloCopy(coop9), soloCopy(ch5),
+    soloCopy(coop10), soloCopy(mk6), soloCopy(coop4), soloCopy(mk10), soloCopy(ch10),
+    s21, s22, s23, s24, s25
   ];
+  for (var si = 0; si < solo.length; si++) solo[si].name = SOLO_NAMES[si];
 
   return {
     coop: [coop1, coop2, coop3, coop4, coop5, coop6, coop7, coop8, coop9, coop10],
@@ -1391,11 +1449,20 @@ function keysFor(kind, modeKey) {
   return KEYMAP.single;
 }
 
+/* 角色定位：骸=机动（跑得快、跳得高），库洛姆=防御（能挡两次致命伤） */
+var CHAR_STATS = {
+  mukuro: { spdMul: 1.09, jumpMul: 1.05, shield: 0, role: '机动' },
+  chrome: { spdMul: 0.96, jumpMul: 0.97, shield: 2, role: '防御' }
+};
+
 function makeChar(kind, sp, modeKey) {
+  var st = CHAR_STATS[kind] || CHAR_STATS.mukuro;
   return {
     kind: kind, x: sp.x, y: sp.y, vx: 0, vy: 0, facing: 1,
     onGround: false, onLadder: false, coyote: 0, jumpBuf: 0, jumping: false,
     airJumps: 1, airTime: 0, airJumpBuf: 0,   /* 二段跳：剩余次数 / 离地帧数 / 意图缓冲 */
+    spdMul: st.spdMul, jumpMul: st.jumpMul,
+    shield: st.shield, shieldMax: st.shield,
     ride: null, alive: true, deadTimer: 0, bob: 0, keys: keysFor(kind, modeKey || 'mukuro')
   };
 }
@@ -1486,7 +1553,7 @@ function stepChar(c, L) {
   var dir = (right ? 1 : 0) - (left ? 1 : 0);
   if (dir !== 0) c.facing = dir;
 
-  var spd = (c.mistT > 0) ? 1.35 : 1;
+  var spd = ((c.mistT > 0) ? 1.35 : 1) * (c.spdMul || 1);
   if (dir !== 0) {
     c.vx += dir * ACC * spd;
     if (c.vx > MAX_VX * spd) c.vx = MAX_VX * spd;
@@ -1508,7 +1575,7 @@ function stepChar(c, L) {
   // 跳跃（在梯子上时上键用于攀爬）
   if (c.jumpBuf > 0 && !c.onLadder) {
     if (c.onGround || c.coyote > 0) {                       // 第一段：地面 / 土狼时间
-      c.vy = JUMP_V; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.jumping = true;
+      c.vy = JUMP_V * (c.jumpMul || 1); c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.jumping = true;
       c.airJumps = 1; c.airJumpBuf = 0;
       spawnDust(c, 4); sfx('jump');
     } else if (c.airJumps > 0) {                            // 第二段：先记下意图，等真离地再放
@@ -1525,7 +1592,7 @@ function stepChar(c, L) {
   if (c.airJumpBuf > 0) {
     c.airJumpBuf--;
     if (c.airJumps > 0 && !c.onLadder && !c.onGround && c.airTime >= AIR_JUMP_MIN) {
-      c.vy = JUMP_V * 0.9;
+      c.vy = JUMP_V * 0.9 * (c.jumpMul || 1);
       c.airJumps--;
       c.airJumpBuf = 0;
       c.jumping = true;
@@ -1674,7 +1741,7 @@ function startMode(idx) {          /* 0 = 双人，1 = 单人（单人请用 sta
   state.menuIndex = idx;
   state.modeKey = idx === 0 ? 'coop' : 'solo';
   if (idx !== 0) state.soloKind = (charPick === 2) ? 'chrome' : 'mukuro';
-  state.levelIndex = Math.min(LEVELS_PER_MODE - 1, clearedCount(state.modeKey));
+  state.levelIndex = Math.min(levelCount(state.modeKey) - 1, clearedCount(state.modeKey));
   state.totalTime = 0;
   saveLastMode(idx);
   loadLevel();
@@ -1860,6 +1927,18 @@ function updateMovers(L) {
 
 function kill(c) {
   if (!c.alive) return;
+  /* 库洛姆的「阻挡」：先用掉一次护盾，代替死亡 */
+  if (c.shield > 0) {
+    c.shield--;
+    c.invulnT = 75;
+    c.vx = 0; c.vy = -4;
+    spawnBurst(c.x + CH_W / 2, c.y + CH_H / 2, '120,220,255', 18);
+    sfx('plate');
+    shake(12, 5);
+    state.whiteFlash = 3;
+    toast('格挡！还剩 ' + c.shield + ' 次', 1200);
+    return;
+  }
   c.alive = false; c.deadTimer = 44; c.vx = 0; c.vy = 0;
   state.deaths++;
   spawnDeath(c);
@@ -2029,7 +2108,7 @@ function levelClear() {
   saveAcct();
 
   sfx('clear');
-  if (state.levelIndex >= LEVELS_PER_MODE - 1) setMode('allclear');
+  if (state.levelIndex >= levelCount(state.modeKey) - 1) setMode('allclear');
   else setMode('clear');
   fillClearScreen();
   updateMenuStars();
@@ -2409,7 +2488,7 @@ function saveAcct() {
 /* 通关进度：每套图各自线性解锁，通了第 n 关才开 n+1 */
 function clearedCount(modeKey) {
   var n = 0, i;
-  for (i = 0; i < LEVELS_PER_MODE; i++) if (ACCT.cleared[modeKey + '_' + i] > 0) n++;
+  for (i = 0; i < levelCount(modeKey); i++) if (ACCT.cleared[modeKey + '_' + i] > 0) n++;
   return n;
 }
 function levelUnlocked(modeKey, idx) {
@@ -4197,8 +4276,10 @@ function keyHint() {
 
 function updateHud() {
   if (!level) return;
-  var l = MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/' + LEVELS_PER_MODE;
+  var l = MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/' + levelCount(state.modeKey);
   var r = '罐头 ' + state.cansGot + '/3　死亡 ' + state.deaths + '/5　' + fmtTime(state.time);
+  var sc0 = chars[0];
+  if (sc0 && sc0.shieldMax > 0 && sc0.alive) r = '盾 ' + sc0.shield + '/' + sc0.shieldMax + '　' + r;
   if (l !== hudCache) { hudL.textContent = l; hudCache = l; }
   if (r !== hudRCache) { hudR.textContent = r; hudRCache = r; }
 
@@ -4974,7 +5055,7 @@ function fillClearScreen() {
 
   if (all) {
     info.innerHTML = '总用时 <b id="rvTotal">0:00</b>　·　' + MODE_NAME[state.modeKey] +
-      ' 十关全清　·　★ <b id="rvStar">0</b>/' + (LEVELS_PER_MODE * 3);
+      ' 全关清　·　★ <b id="rvStar">0</b>/' + (levelCount(state.modeKey) * 3);
     next.textContent = '回主菜单';
     document.getElementById('btnQuit').style.display = 'none';
     var backA = document.getElementById('btnClearBack');   // 避免出现两个「回主菜单」
@@ -5012,7 +5093,7 @@ var MODE_SUB = {
 function updateMenuStars() {
   var sBtn = menuScreen.querySelector('[data-act="solo"] .mb2');
   var cBtn = menuScreen.querySelector('[data-act="coop"] .mb2');
-  if (sBtn) sBtn.innerHTML = '选一个人物，独自闯 ' + LEVELS_PER_MODE + ' 关<span class="prog">进度 ' + clearedCount('solo') + '/' + LEVELS_PER_MODE + '　★ ' + totalStars('solo') + '/' + (LEVELS_PER_MODE * 3) + '</span>';
+  if (sBtn) sBtn.innerHTML = '选一个人物，独自闯 ' + SOLO_LEVELS + ' 关<span class="prog">进度 ' + clearedCount('solo') + '/' + SOLO_LEVELS + '　★ ' + totalStars('solo') + '/' + (SOLO_LEVELS * 3) + '</span>';
   if (cBtn) cBtn.innerHTML = '骸 + 库洛姆同屏 · 同一台电脑<span class="prog">进度 ' + clearedCount('coop') + '/' + LEVELS_PER_MODE + '　★ ' + totalStars('coop') + '/' + (LEVELS_PER_MODE * 3) + '</span>';
   if (isTouch) {                       /* 手机只开单人 */
     var co = menuScreen.querySelector('[data-act="coop"]');
