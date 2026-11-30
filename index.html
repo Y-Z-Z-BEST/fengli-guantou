@@ -85,7 +85,7 @@
        background:linear-gradient(rgba(6,4,12,.94),rgba(6,4,12,.42));
        border-bottom:1px solid rgba(123,75,208,.45);}
   #hud .hudL{color:#ece8ff;} #hud .hudR{color:#c9d2e3;}
-  #hudTip{position:absolute;left:0;right:0;top:44px;text-align:center;font-size:15px;
+  #hudTip{position:absolute;left:0;right:0;top:72px;text-align:center;font-size:15px;
           color:#cfd6e6;z-index:22;pointer-events:none;
           text-shadow:0 1px 0 #000,0 0 8px rgba(0,0,0,.8);transition:opacity .2s;}
   #hudKeys{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;
@@ -158,18 +158,75 @@
          background:rgba(10,10,18,.95);border:1px solid rgba(160,140,255,.5);color:#e8e4ff;
          font-size:14px;padding:10px 16px;border-radius:6px;display:none;max-width:86vw;text-align:center;}
   #toast.show{display:block;}
-</style>
+
+  /* ============ 等级 / 经验 / 雾气 / 技能 / 商店（新增） ============ */
+  #hud2{position:absolute;left:14px;top:40px;z-index:22;display:flex;align-items:center;gap:9px;
+        font-size:12px;color:#cfd6e6;pointer-events:none;text-shadow:0 1px 0 #000;
+        background:rgba(8,4,14,.5);padding:3px 10px 3px 6px;border-radius:4px;}
+  #hud2 .lvTag{color:#ffcc4d;font-weight:700;letter-spacing:.5px;}
+  .bar{display:inline-block;width:76px;height:6px;border:1px solid rgba(185,166,214,.5);
+       background:rgba(10,6,18,.75);position:relative;overflow:hidden;vertical-align:middle;}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4a2a86,#a07cff);
+         transition:width .12s linear;}
+  .enBar i{background:linear-gradient(90deg,#1e7f9e,#9be9ff);}
+  #enWrap.deny .bar{border-color:#e83b3b;box-shadow:0 0 6px #e83b3b;}
+  #enWrap .enLabel{margin-right:4px;}
+  #enTxt{min-width:28px;display:inline-block;text-align:right;color:#9be9ff;}
+  #skillBar{display:inline-flex;gap:4px;margin-left:2px;}
+  #skillBar .sk{width:16px;height:16px;border:1px solid rgba(185,166,214,.4);background:#1b1226;
+                color:#8d7ab0;font-size:9px;line-height:14px;text-align:center;position:relative;overflow:hidden;}
+  #skillBar .sk.on{background:#4a2a86;color:#e9dfff;border-color:#c9b2ff;box-shadow:0 0 6px rgba(160,124,255,.5);}
+  #skillBar .sk.cd{background:#141018;color:#5b4d74;}
+  #skillBar .sk.lock{background:#0f0c14;color:#3d3548;border-color:#241e2e;}
+  #skillBar .sk b{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(10,6,18,.78);}
+  .pin{display:inline-block;width:10px;height:10px;background:#ffcc4d;border-top:3px solid #3fa84a;
+       box-shadow:0 0 0 1px #8a6a19;vertical-align:middle;margin-right:3px;}
+  /* 触屏技能键 */
+  #skillPad{position:absolute;right:12px;top:96px;z-index:26;display:none;
+            grid-template-columns:repeat(2,40px);gap:6px;pointer-events:none;}
+  #skillPad.show{display:grid;}
+  #skillPad .skb{width:40px;height:40px;border-radius:20px;border:1px solid rgba(185,166,214,.5);
+                 background:rgba(24,14,38,.55);color:#d9ccff;font-size:12px;pointer-events:auto;}
+  #skillPad .skb.lock{opacity:.4;}
+  #skillPad .skb.cd{opacity:.6;}
+  /* 商店 */
+  .shopCard{background:rgba(12,8,20,.95);border:1px solid rgba(123,75,208,.6);border-radius:10px;
+            padding:18px 22px;width:min(760px,92vw);max-height:88vh;overflow:auto;
+            display:flex;flex-direction:column;align-items:stretch;}
+  .shopTitle{font-size:26px;color:#ece8ff;letter-spacing:4px;text-align:center;margin-bottom:4px;}
+  .shopSub{text-align:center;font-size:14px;color:#b9a6d6;margin-bottom:12px;}
+  .shopSec{font-size:13px;color:#8d7ab0;margin:10px 0 8px;border-left:3px solid #7b4bd0;padding-left:8px;}
+  .shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;}
+  .skinCard{background:rgba(30,20,46,.9);border:1px solid rgba(123,75,208,.35);padding:8px 9px;text-align:left;
+            color:#d6dce8;font-size:13px;line-height:1.5;cursor:pointer;}
+  .skinCard .nm{color:#ece8ff;}
+  .skinCard .pr{color:#ffcc4d;}
+  .skinCard.owned{border-color:rgba(63,208,255,.5);}
+  .skinCard.cur{border-color:#ffcc4d;box-shadow:0 0 8px rgba(255,204,77,.35);}
+  .skinCard.lock{opacity:.5;}</style>
 </head>
 <body>
 <div id="wrap">
-  <canvas id="game" width="480" height="270"></canvas>
+  <canvas id="game" width="1920" height="1080"></canvas>
 
   <!-- 游戏内层 -->
   <div id="playLayer" class="layer">
     <button id="pauseBtn" aria-label="暂停">暂停</button>
     <div id="hud"><span class="hudL" id="hudL"></span><span class="hudR" id="hudR"></span></div>
+    <div id="hud2">
+      <span class="lvTag" id="lvTxt">Lv.1</span>
+      <span class="bar" id="expWrap"><i id="expFill"></i></span>
+      <span class="pin"></span><span id="pineTxt">0</span>
+      <span id="enWrap">
+        <span class="enLabel">雾气</span>
+        <span class="bar enBar" id="enBar"><i id="enFill"></i></span>
+        <span id="enTxt">100</span>
+      </span>
+      <span id="skillBar"></span>
+    </div>
     <div id="hudTip"></div>
     <div id="hudKeys"></div>
+    <div id="skillPad"></div>
     <div id="pads">
       <div class="pad" id="padL">
         <div class="padLadder" id="ladL">
@@ -216,6 +273,7 @@
       </button>
     </div>
     <div class="mUtils">
+      <button class="uBtn" id="btnShop">凤梨商店</button>
       <button class="uBtn" id="btnQr">手机扫码</button>
       <button class="uBtn" id="btnDl">下载到本地</button>
     </div>
@@ -232,7 +290,23 @@
       <button class="pBtn pri" id="btnResume">继续游戏</button>
       <button class="pBtn" id="btnRetry">重来本关</button>
       <button class="pBtn" id="btnQuit">回主菜单</button>
+      <button class="pBtn" id="btnShop2">凤梨商店</button>
       <button class="pBtn" id="btnQr2">手机扫码</button>
+    </div>
+  </div>
+
+  <!-- 商店 -->
+  <div id="shopScreen" class="screen">
+    <div class="shopCard">
+      <div class="shopTitle">凤梨商店</div>
+      <div class="shopSub"><span class="pin"></span><span id="shopPine">0</span>　凤梨　·　Lv.<span id="shopLv">1</span></div>
+      <div class="shopSec">换装（一次购买，两个角色同时换）</div>
+      <div class="shopGrid" id="skinList"></div>
+      <div class="shopSec">三叉戟升级（Lv.20 解锁）</div>
+      <div class="shopGrid" id="tridentList"></div>
+      <div class="stack" style="margin-top:14px;">
+        <button class="pBtn pri" id="shopBack">返回</button>
+      </div>
     </div>
   </div>
 
@@ -281,7 +355,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.1.0',
+  VERSION: 'v1.2.0',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -756,7 +830,11 @@ var state = {
   lastTime: 0,
   camX: 0,
   toast: 0,
-  cansGot: 0
+  cansGot: 0,
+  expGain: 0,
+  parBonus: 0,
+  levelFlash: 0,
+  whiteFlash: 0
 };
 var level = null;
 var chars = [];
@@ -1059,7 +1137,28 @@ function loadLevel() {
   for (i = 0; i < level.doors.length; i++) { level.doors[i].open = false; level.doors[i].beam = 0; }
   for (i = 0; i < level.cans.length; i++) level.cans[i].got = false;
 
+  state.expGain = 0;
+  state.parBonus = 0;
+  state.levelFlash = 0;
+  state.whiteFlash = 0;
+  bullets.length = 0;
+  skillFx.length = 0;
+  autoMonsters(level);
+  initMonsters(level);
+  level.crate = null;
+  spawnCrate(level);
+
   chars = createChars(state.modeKey, level);
+  for (i = 0; i < chars.length; i++) {
+    var cc = chars[i];
+    cc.energy = 100;
+    cc.cd = [0, 0, 0, 0, 0, 0, 0];
+    cc.seeT = 0;
+    cc.invulnT = 0;
+    cc.atk = null;
+    cc.fixT = 0;
+    cc.boon = 0;
+  }
   particles.length = 0;
   state.deaths = 0;
   state.cansGot = 0;
@@ -1068,6 +1167,7 @@ function loadLevel() {
   state.toast = 200;
   updateCamera(true);
   buildPads();
+  buildSkillPad();
   setMode('play');
 }
 
@@ -1118,22 +1218,31 @@ function kill(c) {
   c.alive = false; c.deadTimer = 44; c.vx = 0; c.vy = 0;
   state.deaths++;
   spawnDeath(c);
+  spawnBurst(c.x + CH_W / 2, c.y + CH_H / 2, '255,255,255', 12);
   sfx('die');
-  shake(8, 4);
+  shake(10, 5);
+  state.whiteFlash = 4;
 }
 
 function checkHazards(L) {
   for (var i = 0; i < chars.length; i++) {
     var c = chars[i];
-    if (!c.alive) continue;
+    if (!c.alive || c.invulnT > 0) continue;
     var r = chRect(c), s, z;
 
-    for (s = 0; s < L.spikes.length; s++) if (overlaps(r, L.spikes[s])) { kill(c); break; }
+    // 尖刺判定比画面瘦一圈：蹭边不算死
+    for (s = 0; s < L.spikes.length; s++) {
+      var sp = L.spikes[s];
+      var sy = sp.h <= 12 ? 3 : 2;
+      var sr = { x: sp.x + 2, y: sp.y + sy, w: sp.w - 4, h: sp.h - sy };
+      if (sr.w > 0 && sr.h > 0 && overlaps(r, sr)) { kill(c); break; }
+    }
     if (!c.alive) continue;
 
     for (z = 0; z < L.zones.length; z++) {
       var zo = L.zones[z];
-      if (!overlaps(r, zo)) continue;
+      var zr = { x: zo.x + 2, y: zo.y + 2, w: zo.w - 4, h: zo.h - 4 };
+      if (!overlaps(r, zr)) continue;
       if (c.kind === 'mukuro' && zo.type === 'cyan') { kill(c); break; }   // 骸怕青
       if (c.kind === 'chrome' && zo.type === 'purple') { kill(c); break; } // 库洛姆怕紫
     }
@@ -1141,7 +1250,15 @@ function checkHazards(L) {
 
     for (var wi = 0; wi < L.wraiths.length; wi++) {
       var wz = L.wraiths[wi];
-      if (overlaps(r, { x: wz.x, y: wz.y, w: wz.w, h: wz.h })) { kill(c); break; }
+      if (wz.dead) continue;
+      if (overlaps(r, { x: wz.x + 3, y: wz.y + 3, w: wz.w - 6, h: wz.h - 6 })) { kill(c); break; }
+    }
+    if (!c.alive) continue;
+
+    for (var mi = 0; mi < (L.monsters || []).length; mi++) {
+      var mm = L.monsters[mi];
+      if (mm.dead) continue;
+      if (overlaps(r, { x: mm.x + 3, y: mm.y + 3, w: mm.w - 6, h: mm.h - 6 })) { kill(c); break; }
     }
     if (!c.alive) continue;
 
@@ -1208,7 +1325,34 @@ function levelClear() {
   state.lastTime = state.time;
   state.totalTime += state.time;
   lastStars = starsFor();
+  var ckey = state.modeKey + '_' + state.levelIndex;
+  var fresh = !(ACCT.cleared[ckey] > 0);
   saveProg(state.modeKey, state.levelIndex, lastStars, state.time);
+
+  // ---- 凤梨结算：罐头 + 时间 + 死亡，上限 20，重复刷 30% ----
+  var pine = 0;
+  if (state.cansGot >= 3) pine += 10;
+  else if (state.cansGot === 2) pine += 6;
+  else if (state.cansGot === 1) pine += 3;
+  var par = PAR_TIME[state.levelIndex] || 80;
+  var over = state.time - (par + 5);
+  if (over > 0) pine -= Math.floor(over / 10);
+  pine += Math.max(0, 5 - state.deaths);
+  if (state.parBonus > 0) pine = Math.round(pine * (1 + state.parBonus));
+  if (pine < 0) pine = 0;
+  if (pine > 20) pine = 20;
+  if (!fresh) pine = Math.ceil(pine * 0.3);
+  ACCT.pineapple += pine;
+  state.clearPine = pine;
+
+  var expGet = 300 + state.expGain + (fresh ? 300 : 0);
+  state.clearExp = expGet;
+  ACCT.cleared[ckey] = (ACCT.cleared[ckey] || 0) + 1;
+  if (fresh) ACCT.distinctClears = (ACCT.distinctClears || 0) + 1;
+  refreshSkillUnlock();
+  addExp(expGet);
+  saveAcct();
+
   sfx('clear');
   if (state.levelIndex >= 3) setMode('allclear');
   else setMode('clear');
@@ -1270,6 +1414,7 @@ function spawnBurst(x, y, rgb, n) {
 function updateWraiths(L) {
   for (var i = 0; i < L.wraiths.length; i++) {
     var w = L.wraiths[i];
+    if (w.dead) continue;
     var len = Math.abs(w.x2 - w.x1);
     if (len < 1) len = 1;
     w.t = (w.t || 0) + w.dir * (w.speed / len);
@@ -1291,6 +1436,8 @@ function checkCans(L) {
         cn.got = true;
         state.cansGot++;
         sfx('can');
+        addExp(15);
+        chars[k].energy = Math.min(100, (chars[k].energy || 0) + 20);
         spawnBurst(cn.x + 8, cn.y + 6, '255,204,77', 8);
         particles.push({ x: cn.x + 2, y: cn.y - 8, vx: 0, vy: -0.7, g: 0, life: 48, max: 48, txt: '+1' });
         break;
@@ -1329,6 +1476,489 @@ function totalStars(k) {
 function starText(n) { return n >= 3 ? '★★★' : (n === 2 ? '★★☆' : '★☆☆'); }
 
 /* ============================================================
+   账号存档：等级 / 经验 / 凤梨 / 皮肤 / 武器 / 技能解锁
+   ============================================================ */
+var ACCT_KEY = 'flm_acct';
+var ACCT = {
+  level: 1,
+  exp: 0,
+  pineapple: 0,
+  ownedSkins: [0],
+  currentSkin: 0,
+  tridentLevel: 0,     // 0=未升级，1/2/3
+  skillsUnlocked: 0,   // 已解锁几道（按 1→6 顺序）
+  cleared: {},         // 'coop_0' -> 通关次数
+  distinctClears: 0    // 通关过的不同关卡数
+};
+
+(function loadAcct() {
+  try {
+    var raw = localStorage.getItem(ACCT_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw), k;
+    for (k in ACCT) {
+      if (o[k] !== undefined && o[k] !== null) ACCT[k] = o[k];
+    }
+    if (!(ACCT.ownedSkins instanceof Array)) ACCT.ownedSkins = [0];
+    if (typeof ACCT.cleared !== 'object' || !ACCT.cleared) ACCT.cleared = {};
+    if (ACCT.level < 1) ACCT.level = 1;
+  } catch (e) { /* 读写失败静默跳过 */ }
+})();
+
+function saveAcct() {
+  try { localStorage.setItem(ACCT_KEY, JSON.stringify(ACCT)); } catch (e) {}
+}
+
+function expNeed(lv) { return 100 + 40 * (lv - 1); }   // 1→2 需要 100，之后每级 +40
+
+function addExp(n) {
+  if (!n) return;
+  ACCT.exp += n;
+  state.expGain = (state.expGain || 0) + n;
+  var guard = 0;
+  while (ACCT.level < 99 && ACCT.exp >= expNeed(ACCT.level) && guard++ < 60) {
+    ACCT.exp -= expNeed(ACCT.level);
+    ACCT.level++;
+    onLevelUp();
+  }
+  saveAcct();
+  updateMenuStars();
+}
+
+function onLevelUp() {
+  state.levelFlash = 56;
+  sfx('levelup');
+  var i;
+  for (i = 0; i < chars.length; i++) {
+    if (!chars[i].alive) continue;
+    particles.push({
+      x: chars[i].x + CH_W / 2 - 36, y: chars[i].y - 4, vx: 0, vy: -0.8, g: 0,
+      life: 56, max: 56, s: 1, col: 'rgba(255,204,77,0.95)', txt: 'LEVEL UP'
+    });
+  }
+  if (ACCT.level === 10) toast('Lv.10 解锁三叉戟攻击：骸 J / 库洛姆 K', 2600);
+  if (ACCT.level === 20) toast('Lv.20 商店开放三叉戟升级', 2600);
+}
+
+/* 技能解锁数：通关第 2 关起，每多通一关开一道 */
+function refreshSkillUnlock() {
+  ACCT.skillsUnlocked = Math.max(0, Math.min(6, ACCT.distinctClears - 1));
+}
+
+/* ============================================================
+   怪物 / 三叉戟战斗 / 技能 / 木箱 / 掉落
+   ============================================================ */
+var bullets = [];
+var skillFx = [];
+
+function initMonsters(L) {
+  var i, w, g, u;
+  L.monsters = [];
+  for (i = 0; i < L.wraiths.length; i++) {
+    w = L.wraiths[i];
+    w.type = 'wraith'; w.hp = 2; w.maxHp = 2; w.hitT = 0; w.stun = 0;
+    L.monsters.push(w);
+  }
+  for (i = 0; i < (L.ghosts || []).length; i++) {
+    g = L.ghosts[i];
+    g.type = 'ghost'; g.y0 = g.y; g.t = i * 17; g.hp = 1; g.maxHp = 1;
+    g.hitT = 0; g.stun = 0; g.w = g.w || 24; g.h = g.h || 26; g.dead = false;
+    L.monsters.push(g);
+  }
+  for (i = 0; i < (L.guards || []).length; i++) {
+    u = L.guards[i];
+    u.type = 'guard'; u.hp = 3; u.maxHp = 3; u.hitT = 0; u.stun = 0; u.cd = 0;
+    u.w = u.w || 24; u.h = u.h || 30; u.dir = u.dir || -1; u.dead = false;
+    L.monsters.push(u);
+  }
+  for (i = 0; i < L.monsters.length; i++) L.monsters[i].dead = false;
+  bullets.length = 0;
+  skillFx.length = 0;
+}
+
+function monsterRect(m) { return { x: m.x, y: m.y, w: m.w, h: m.h }; }
+
+/* 没有显式怪物数据时，沿地面均匀补游魂 / 守影（避开机关与门） */
+function nearHazard(L, x) {
+  var i, r, w = 24;
+  for (i = 0; i < L.spikes.length; i++) if (x + w > L.spikes[i].x - 40 && x < L.spikes[i].x + L.spikes[i].w + 40) return true;
+  for (i = 0; i < (L.zones || []).length; i++) {
+    r = L.zones[i];
+    if (r.y > 380 && x + w > r.x - 30 && x < r.x + r.w + 30) return true;
+  }
+  for (i = 0; i < (L.doors || []).length; i++) {
+    r = L.doors[i];
+    if (x + w > r.x - 60 && x < r.x + r.w + 60) return true;
+  }
+  for (i = 0; i < (L.ladders || []).length; i++) {
+    r = L.ladders[i];
+    if (x + w > r.x - 40 && x < r.x + r.w + 40) return true;
+  }
+  for (i = 0; i < (L.plates || []).length; i++) {
+    r = L.plates[i];
+    if (x + w > r.x - 60 && x < r.x + r.w + 60) return true;
+  }
+  return false;
+}
+
+function autoMonsters(L) {
+  if (L.ghosts && L.ghosts.length) return;
+  L.ghosts = L.ghosts || [];
+  L.guards = L.guards || [];
+  var gy = 480, spawnX = 300, goalX = Math.round(L.w * 0.85), x, idx = 0, i;
+  if (L.spawn) {
+    if (L.spawn.mukuro) spawnX = L.spawn.mukuro.x;
+    else if (L.spawn.chrome) spawnX = L.spawn.chrome.x;
+  }
+  if (L.goals && L.goals.length) {
+    goalX = L.goals[0].x;
+    for (i = 1; i < L.goals.length; i++) if (L.goals[i].x < goalX) goalX = L.goals[i].x;
+  }
+  for (x = spawnX + 300; x < goalX - 200 && x < L.w - 200; x += 420) {
+    if (nearHazard(L, x)) continue;
+    if (idx % 3 === 2) L.guards.push({ x: x, y: gy - 30, w: 22, h: 30, dir: -1 });
+    else L.ghosts.push({ x: x, y: gy - 32, w: 22, h: 24 });
+    idx++;
+  }
+}
+
+function nearestChar(m) {
+  var best = null, bd = 1e9, i, c, d;
+  for (i = 0; i < chars.length; i++) {
+    c = chars[i];
+    if (!c.alive) continue;
+    d = Math.abs((c.x + CH_W / 2) - (m.x + m.w / 2));
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+
+function updateMonsters(L) {
+  var i, m, t;
+  for (i = 0; i < L.monsters.length; i++) {
+    m = L.monsters[i];
+    if (m.dead) continue;
+    if (m.hitT > 0) m.hitT--;
+    if (m.stun > 0) { m.stun--; continue; }
+    if (m.type === 'ghost') {
+      m.t = (m.t || 0) + 1;
+      m.y = m.y0 + Math.sin(m.t * 0.045) * 20;      // 上下浮动 40px
+    } else if (m.type === 'guard') {
+      t = nearestChar(m);
+      if (t) {
+        m.dir = (t.x < m.x) ? -1 : 1;
+        if (m.cd > 0) m.cd--;
+        else if (Math.abs((t.x + CH_W / 2) - (m.x + m.w / 2)) < 420) {
+          bullets.push({ x: m.x + m.w / 2 - 3, y: m.y + 9, vx: m.dir * 2.1, vy: 0, life: 240, from: 'guard' });
+          m.cd = 30; sfx('shoot');
+        }
+      }
+    }
+  }
+}
+
+function updateBullets(L) {
+  var i, b;
+  for (i = bullets.length - 1; i >= 0; i--) {
+    b = bullets[i];
+    b.x += b.vx; b.y += b.vy; b.life--;
+    if (b.life <= 0) { bullets.splice(i, 1); continue; }
+    // 撞墙消失
+    var k, s = L.solids;
+    for (k = 0; k < s.length; k++) {
+      if (b.x > s[k].x && b.x < s[k].x + s[k].w && b.y > s[k].y && b.y < s[k].y + s[k].h) {
+        spawnBurst(b.x + 3, b.y + 3, '232,59,59', 4);
+        bullets.splice(i, 1);
+        break;
+      }
+    }
+  }
+}
+
+function hurtMonster(m, dmg, dir, byChar) {
+  if (!m || m.dead) return;
+  m.hp -= dmg;
+  m.hitT = 5;
+  m.x += (dir || 1) * 3;
+  if (m.hp <= 0) {
+    m.dead = true;
+    spawnBurst(m.x + m.w / 2, m.y + m.h / 2, m.type === 'guard' ? '255,204,77' : '160,120,220', 16);
+    sfx('kill');
+    shake(4, 2);
+    addExp(m.type === 'guard' ? 15 : 10);
+    if (byChar) byChar.energy = Math.min(100, byChar.energy + 8);
+  } else {
+    sfx('hit');
+  }
+}
+
+/* ---------- 三叉戟攻击 ---------- */
+function tridentReach() { return ACCT.tridentLevel >= 1 ? 52 : 40; }
+function tridentDmg() { return ACCT.tridentLevel >= 2 ? 2 : 1; }
+
+function tryAttack(c, quiet) {
+  if (c.atk) return;
+  if (ACCT.level < 10) {
+    if (!quiet) { toast('还差一点点——Lv.10 才解锁三叉戟攻击（现在 Lv.' + ACCT.level + '）', 1500); sfx('nope'); }
+    return;
+  }
+  if (c.atkCd > 0) return;
+  c.atk = { t: 0, hits: [] };
+  c.atkCd = 30;
+  sfx('swing');
+}
+
+function attackRect(c) {
+  var w = tridentReach();
+  return {
+    x: c.facing >= 0 ? c.x + CH_W : c.x - w,
+    y: c.y + 2, w: w, h: 36
+  };
+}
+
+function updateAttack(c, L) {
+  if (!c.atk) return;
+  c.atk.t++;
+  var ar = attackRect(c), m, i, cr, hits = 0;
+  if (c.atk.t >= 3 && c.atk.t < 9) {           // 前摇 3 帧，命中 6 帧
+    for (i = 0; i < L.monsters.length; i++) {
+      m = L.monsters[i];
+      if (m.dead) continue;
+      if (c.atk.hits.indexOf(m) >= 0) continue;
+      if (!overlaps(ar, monsterRect(m))) continue;
+      c.atk.hits.push(m);
+      hurtMonster(m, tridentDmg(), c.facing, c);
+      hits++;
+      if (ACCT.tridentLevel < 3 && hits >= 1 && ACCT.tridentLevel < 3) {
+        if (ACCT.tridentLevel < 3) break;      // 未到 Lv3 只打一个
+      }
+      if (ACCT.tridentLevel >= 3 && hits >= 2) break;   // Lv3 穿两个
+    }
+    cr = L.crate;
+    if (cr && !cr.broken && overlaps(ar, { x: cr.x, y: cr.y, w: 24, h: 24 })) breakCrate(cr, c);
+  }
+  if (c.atk.t > 13) c.atk = null;
+}
+
+/* ---------- 技能 ---------- */
+var SKILL_DEF = [
+  { key: 1, name: '浮空', cost: 20, cd: 360 },
+  { key: 2, name: '观照', cost: 15, cd: 480 },
+  { key: 3, name: '戟突', cost: 25, cd: 300 },
+  { key: 4, name: '兽行', cost: 20, cd: 300 },
+  { key: 5, name: '吞食', cost: 0,  cd: 180 },
+  { key: 6, name: '业火', cost: 30, cd: 600 }
+];
+
+function castSkill(c, idx) {
+  if (idx < 0 || idx > 6) return;
+  if (idx === 6) { castLava(c); return; }
+  if (idx >= ACCT.skillsUnlocked) { toast('第 ' + (idx + 2) + ' 关通关后解锁「六道·' + SKILL_DEF[idx].name + '」', 1400); sfx('nope'); return; }
+  var d = SKILL_DEF[idx];
+  if (c.cd[idx] > 0) { sfx('nope'); return; }
+  if (c.energy < d.cost) { flashEnergy(); sfx('nope'); return; }
+  c.energy -= d.cost;
+  c.cd[idx] = d.cd;
+  c.castT = 8;
+  sfx('skill');
+  if (idx === 0) { c.floatT = 180; c.airJump = true; }
+  else if (idx === 1) { c.seeT = 120; }
+  else if (idx === 2) { c.dashT = 18; c.dashDir = c.facing; }
+  else if (idx === 3) { c.rageT = 36; }
+  else if (idx === 4) { c.eatT = 24; }
+  else if (idx === 5) {
+    skillFx.push({ type: 'fire', x: c.x + CH_W / 2 - 40, y: c.y + CH_H - 6, w: 80, h: 80, t: 0, max: 120 });
+  }
+}
+
+function castLava(c) {
+  if (c.cd[6] > 0) { sfx('nope'); return; }
+  if (c.energy < 40) { flashEnergy(); sfx('nope'); return; }
+  c.energy -= 40;
+  c.cd[6] = 480;
+  skillFx.push({ type: 'lava', x: c.x + CH_W / 2 - 12, y: c.y + CH_H, w: 24, h: 64, t: 0, rise: 18, max: 108 });
+  sfx('lava');
+}
+
+function flashEnergy() {
+  var el = document.getElementById('enWrap');
+  if (!el) return;
+  addClass(el, 'deny');
+  setTimeout(function () { removeClass(el, 'deny'); }, 260);
+}
+
+function updateSkills(c, L) {
+  var i, m, b, f, k;
+  if (c.energy < 100) c.energy = Math.min(100, c.energy + 4 / 60);
+  for (k = 0; k < 7; k++) if (c.cd[k] > 0) c.cd[k]--;
+  if (c.atkCd > 0) c.atkCd--;
+  if (c.castT > 0) c.castT--;
+  if (c.floatT > 0) c.floatT--;
+  if (c.seeT > 0) c.seeT--;
+  if (c.rageT > 0) c.rageT--;
+  if (c.eatT > 0) c.eatT--;
+  if (c.invulnT > 0) c.invulnT--;
+
+  if (c.dashT > 0) {
+    c.dashT--;
+    var step = 6 * c.dashDir, moved = 0;
+    while (moved < 6) {                      // 逐格推进，撞墙就停
+      c.x += Math.sign(step);
+      moved++;
+      var blocked = false;
+      var rects = solidRects(L), s;
+      for (s = 0; s < rects.length; s++) {
+        if (overlaps(chRect(c), rects[s])) { blocked = true; break; }
+      }
+      if (blocked) { c.x -= Math.sign(step); c.dashT = 0; break; }
+    }
+    for (i = 0; i < L.monsters.length; i++) {
+      m = L.monsters[i];
+      if (!m.dead && overlaps(chRect(c), monsterRect(m))) hurtMonster(m, 2, c.dashDir, c);
+    }
+    spawnBurst(c.x + CH_W / 2, c.y + CH_H / 2, '185,166,214', 3);
+  }
+
+  if (c.eatT > 0) {                          // 吞食：前方 60px 扇形吃掉弹幕
+    for (i = bullets.length - 1; i >= 0; i--) {
+      b = bullets[i];
+      var dx = b.x - (c.x + CH_W / 2);
+      if (Math.abs(dx) < 60 && Math.abs(b.y - (c.y + 14)) < 26 && (dx * c.facing > -10)) {
+        bullets.splice(i, 1);
+        c.energy = Math.min(100, c.energy + 8);
+        spawnBurst(b.x, b.y, '123,75,208', 4);
+      }
+    }
+  }
+
+  if (c.floatT > 0 && c.vy > 1.5) c.vy = 1.5;   // 浮空：下落速度压到 1.5
+}
+
+function updateSkillFx(L) {
+  var i, f, m, k;
+  for (i = skillFx.length - 1; i >= 0; i--) {
+    f = skillFx[i];
+    f.t++;
+    if (f.t > f.max) { skillFx.splice(i, 1); continue; }
+    if (f.type === 'lava') {
+      var top = f.y - Math.min(f.h, f.t * (f.h / f.rise));
+      f.hNow = Math.min(f.h, f.t * (f.h / f.rise));
+      if (f.t < f.rise) spawnBurst(f.x + 6 + Math.random() * 12, f.y - f.hNow, '255,138,60', 1);
+      var lr = { x: f.x, y: f.y - f.hNow, w: f.w, h: f.hNow };
+      for (k = 0; k < L.monsters.length; k++) {
+        m = L.monsters[k];
+        if (!m.dead && overlaps(lr, monsterRect(m))) {
+          if (m.lavaTick !== f) { m.lavaTick = f; hurtMonster(m, 2, 0, null); }
+        }
+      }
+      var cr = L.crate;
+      if (cr && !cr.broken && overlaps(lr, { x: cr.x, y: cr.y, w: 24, h: 24 })) breakCrate(cr, null);
+    } else if (f.type === 'fire') {
+      var fr = { x: f.x, y: f.y - f.h, w: f.w, h: f.h };
+      for (k = 0; k < L.monsters.length; k++) {
+        m = L.monsters[k];
+        if (m.dead || !overlaps(fr, monsterRect(m))) continue;
+        m.stun = Math.max(m.stun || 0, 30);
+        if (f.t % 60 === 0) hurtMonster(m, 1, 0, null);
+      }
+    }
+  }
+}
+
+/* ---------- 木箱 ---------- */
+function cratesAllowed(L) {
+  var chance = 5 + Math.floor(ACCT.level / 10) * 1;
+  if (chance > 20) chance = 20;
+  return Math.random() * 100 < chance;
+}
+
+function candidateCrates(L) {
+  var pts = [], s = L.solids, i;
+  for (i = 0; i < s.length; i++) {
+    if (s[i].w >= 220 && s[i].h >= 40) {           // 地面级长条
+      pts.push({ x: Math.round(s[i].x + s[i].w * 0.3), y: s[i].y - 24 });
+      pts.push({ x: Math.round(s[i].x + s[i].w * 0.55), y: s[i].y - 24 });
+      pts.push({ x: Math.round(s[i].x + s[i].w * 0.8), y: s[i].y - 24 });
+    }
+  }
+  if (pts.length < 3) {
+    pts.push({ x: 260, y: 456 }, { x: 620, y: 456 }, { x: 900, y: 456 });
+  }
+  return pts;
+}
+
+function spawnCrate(L) {
+  L.crate = null;
+  if (!cratesAllowed(L)) return;
+  var pts = candidateCrates(L), pick = pts[Math.floor(Math.random() * pts.length)];
+  L.crate = { x: pick.x, y: pick.y, w: 24, h: 24, broken: false };
+}
+
+function breakCrate(cr, byChar) {
+  if (!cr || cr.broken) return;
+  if (ACCT.level < 10) {
+    spawnBurst(cr.x + 12, cr.y + 12, '255,204,77', 6);
+    toast('木箱还敲不开——Lv.10 起三叉戟才砍得动', 1500);
+    sfx('nope');
+    return;
+  }
+  cr.broken = true;
+  spawnBurst(cr.x + 12, cr.y + 12, '166,120,72', 18);
+  sfx('crate');
+  shake(4, 2);
+  addExp(15);
+  if (byChar) byChar.energy = Math.min(100, byChar.energy + 10);
+  crateDrop(cr);
+}
+
+function crateDrop(cr) {
+  var r = Math.random() * 100, n;
+  if (r < 40) {                              // 凤梨 +10~30
+    n = 10 + Math.floor(Math.random() * 21);
+    ACCT.pineapple += n; saveAcct();
+    dropText(cr, '凤梨 +' + n, '255,204,77');
+  } else if (r < 60) {                       // 经验 +100
+    addExp(100);
+    dropText(cr, '经验 +100', '185,166,214');
+  } else if (r < 75) {                       // 临时增益
+    if (Math.random() < 0.5) {
+      chars.forEach(function (c) { c.invulnT = Math.max(c.invulnT || 0, 300); });
+      dropText(cr, '无敌 5 秒', '242,240,230');
+    } else {
+      state.parBonus = 0.3;
+      dropText(cr, '时间目标 +30%', '155,233,255');
+    }
+  } else if (r < 90) {                       // 补 1 个罐头
+    if (state.cansGot < 3) {
+      state.cansGot++;
+      for (var i = 0; i < level.cans.length; i++) {
+        if (!level.cans[i].got) { level.cans[i].got = true; break; }
+      }
+      dropText(cr, '罐头 +1', '255,204,77');
+    } else dropText(cr, '罐头已满', '200,200,200');
+  } else if (r < 98) {                       // 空箱蹦老鼠
+    dropText(cr, '空的…有老鼠', '200,170,170');
+    spawnBurst(cr.x + 12, cr.y + 18, '150,150,150', 6);
+    sfx('nope');
+  } else {                                   // 随机皮肤
+    var got = -1, i;
+    for (i = 1; i < SKINS.length; i++) {
+      if (ACCT.ownedSkins.indexOf(i) < 0) { got = i; break; }
+    }
+    if (got > 0) {
+      ACCT.ownedSkins.push(got); saveAcct();
+      dropText(cr, '皮肤：' + SKINS[got].name, '255,138,200');
+    } else dropText(cr, '皮肤都有了', '200,200,200');
+  }
+  updateMenuStars();
+}
+
+function dropText(cr, str, rgb) {
+  particles.push({ x: cr.x + 12 - str.length * 4, y: cr.y - 6, vx: 0, vy: -0.9, g: 0, life: 70, max: 70, s: 2, col: 'rgba(' + rgb + ',1)', txt: str });
+}
+
+
+/* ============================================================
    相机
    ============================================================ */
 function updateCamera(instant) {
@@ -1353,6 +1983,8 @@ function tick() {
   if (state.mode === 'play' && level) {
     updateMovers(level);
     updateWraiths(level);
+    updateMonsters(level);
+    updateBullets(level);
     for (var di = 0; di < level.doors.length; di++) if (level.doors[di].beam > 0) level.doors[di].beam--;
     var i, c;
     for (i = 0; i < chars.length; i++) stepChar(chars[i], level);
@@ -1366,12 +1998,19 @@ function tick() {
         c.vx = 0; c.vy = 0; c.alive = true; c.deadTimer = 0;
         c.onGround = false; c.onLadder = false;
         c.coyote = 0; c.jumpBuf = 0; c.ride = null; c.facing = 1;
+        c.invulnT = 24;
+        c.atk = null;
       }
     }
     checkHazards(level);
     checkPlates(level);
     checkCans(level);
     checkGoals(level);
+    for (i = 0; i < chars.length; i++) updateSkills(chars[i], level);
+    for (i = 0; i < chars.length; i++) updateAttack(chars[i], level);
+    updateSkillFx(level);
+    if (state.levelFlash > 0) state.levelFlash--;
+    if (state.whiteFlash > 0) state.whiteFlash--;
     if (state.mode === 'play') {
       state.time += 1 / 60;
       if (state.toast > 0) state.toast--;
@@ -1388,15 +2027,20 @@ function tick() {
 /* ============================================================
    像素美术：调色板 / 精灵矩阵 / 影院背景
    ============================================================ */
+/* 32 色调色板：每种主色分 暗 / 中 / 亮 / 高光 四档，过渡用 2×2 抖动 */
 var PIX = {
-  bg: '#1a1020', bg2: '#241633',
-  seat: '#4a1a2a', seatHi: '#6e2438',
-  scr: '#e8e4d8', glow: '#b9a6d6',
-  stone: '#3b4754', stoneHi: '#5c728a', stoneLo: '#20262f', seam: '#33404e',
-  muk: '#7b4bd0', mukHi: '#a07cff',
-  chr: '#3fd0ff', chrHi: '#9be9ff',
-  red: '#e83b3b', gold: '#ffcc4d', txt: '#f2f0e6',
-  ink: '#0a0a12'
+  bgD: '#120a18', bg: '#1a1020', bg2: '#241633', bgH: '#332046',
+  seatD: '#36141f', seat: '#4a1a2a', seatHi: '#6e2438', seatH: '#8c3450',
+  scrD: '#b8b2a3', scr: '#e8e4d8', scrH: '#fbf8ef',
+  glowD: '#8a79a8', glow: '#b9a6d6', glowH: '#dfd3ee',
+  stoneD: '#1a2028', stoneLo: '#20262f', seam: '#33404e',
+  stone: '#3b4754', stoneHi: '#5c728a', stoneH: '#8fa5bd',
+  mukD: '#4a2a86', muk: '#7b4bd0', mukHi: '#a07cff', mukH: '#c9b2ff',
+  chrD: '#1e7f9e', chr: '#3fd0ff', chrHi: '#9be9ff', chrH: '#d8f6ff',
+  redD: '#8f1f1f', red: '#e83b3b', redH: '#ff8a8a',
+  goldD: '#a8801f', gold: '#ffcc4d', goldH: '#ffeab0',
+  txt: '#f2f0e6', ink: '#0a0a12',
+  skin: '#f1dfcd', skinD: '#cdb39a'
 };
 
 /* 16×20 像素矩阵：p 紫发 P 亮紫 s 肤色 r 红眼 e 外套 w 白领 b 靴 # 眼罩 . 透明 */
@@ -1456,52 +2100,152 @@ var CHR_LEGS = {
 var PAL_M = { p: '#7b4bd0', P: '#a07cff', s: '#f1dfcd', r: '#e83b3b', k: '#1b1030', e: '#212a52', w: '#e9eef7', b: '#101425' };
 var PAL_C = { p: '#7b4bd0', P: '#a07cff', s: '#f1dfcd', e: '#11121c', w: '#f2f0e6', '#': '#0a0a12', b: '#0a0a12' };
 
+/* ---------- 皮肤：一次购买，两个角色同时换 ---------- */
+var SKINS = [
+  { id: 0, name: '原作制服', price: 0,   mukE: '#212a52', mukW: '#e9eef7', chrE: '#11121c', chrW: '#f2f0e6' },
+  { id: 1, name: '便装',     price: 40,  mukE: '#6a4bb0', mukW: '#ddd8ef', chrE: '#2f4f96', chrW: '#e2ecfa' },
+  { id: 2, name: '黑曜制服', price: 60,  mukE: '#2b2f38', mukW: '#c9433c', chrE: '#2b2f38', chrW: '#c9433c' },
+  { id: 3, name: '西服',     price: 80,  mukE: '#14161c', mukW: '#f1ede2', chrE: '#171a22', chrW: '#efeadc' },
+  { id: 4, name: '和风浴衣', price: 100, mukE: '#4a2a6e', mukW: '#f2ead6', chrE: '#3a6fa8', chrW: '#f6d6de' }
+];
+
+function palFor(kind, sk) {
+  if (kind === 'mukuro') {
+    return { p: '#7b4bd0', P: '#a07cff', s: '#f1dfcd', r: '#e83b3b', k: '#1b1030',
+             e: sk.mukE, w: sk.mukW, b: '#101425' };
+  }
+  return { p: '#7b4bd0', P: '#a07cff', s: '#f1dfcd', r: '#e83b3b',
+           e: sk.chrE, w: sk.chrW, '#': '#0a0a12', b: '#0a0a12' };
+}
+
 var SPR_CACHE = {};
 
-function buildSprite(rows, pal) {
-  var w = rows[0].length, h = rows.length, i, j;
+/* 32×40 逻辑像素精灵：16×20 矩阵按 2×2 铺底，再叠 1px 细节（发丝/六字眼/立领/褶皱/纽扣/鞋底） */
+function buildSprite(rows, pal, kind, skinId) {
   var cn = document.createElement('canvas');
-  cn.width = w; cn.height = h;
-  var g = cn.getContext('2d');
-  for (i = 0; i < h; i++) {
-    var r = rows[i];
-    for (j = 0; j < w; j++) {
+  cn.width = 32; cn.height = 40;
+  var g = cn.getContext('2d'), i, j, r;
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i];
+    for (j = 0; j < r.length; j++) {
       var col = pal[r.charAt(j)];
       if (!col) continue;
       g.fillStyle = col;
-      g.fillRect(j, i, 1, 1);
+      g.fillRect(j * 2, i * 2, 2, 2);
     }
   }
+  drawSpriteDetail(g, kind, skinId || 0, pal);
   return cn;
 }
 
-function getSprite(kind, legs) {
-  var key = kind + '_' + legs;
+/* 1px 级细节：凤梨分股发 / 六字右眼 / 立领 / 外套褶皱 / 纽扣 / 鞋底分段 */
+function drawSpriteDetail(g, kind, skinId, pal) {
+  if (kind === 'mukuro') {
+    g.fillStyle = '#5b33a0';
+    g.fillRect(7, 3, 1, 7);  g.fillRect(12, 2, 1, 6);
+    g.fillRect(18, 2, 1, 7); g.fillRect(23, 3, 1, 6);
+    g.fillStyle = '#c9b2ff';
+    g.fillRect(9, 2, 1, 3);  g.fillRect(20, 2, 1, 3);
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    g.fillRect(8, 9, 16, 1);                          // 刘海压脸的阴影线
+    g.fillStyle = '#8f1f1f';                          // 右眼「六」
+    g.fillRect(18, 12, 4, 1); g.fillRect(19, 13, 1, 3); g.fillRect(18, 15, 4, 1);
+    g.fillStyle = '#ffffff';                          // 白立领边
+    g.fillRect(10, 21, 12, 1);
+    g.fillStyle = '#161d3a';                          // 外套褶皱
+    g.fillRect(12, 23, 1, 8); g.fillRect(19, 23, 1, 8);
+    g.fillStyle = '#0d1226';                          // 两颗扣子
+    g.fillRect(15, 25, 2, 2); g.fillRect(15, 29, 2, 2);
+    g.fillStyle = '#3a4570';                          // 袖口高光
+    g.fillRect(4, 30, 4, 1); g.fillRect(24, 30, 4, 1);
+    g.fillStyle = '#2a3150';                          // 鞋底分段
+    g.fillRect(5, 38, 6, 1); g.fillRect(21, 38, 6, 1);
+  } else {
+    g.fillStyle = '#5b33a0';
+    g.fillRect(8, 3, 1, 6);  g.fillRect(14, 2, 1, 6);
+    g.fillRect(20, 2, 1, 6); g.fillRect(25, 3, 1, 6);
+    g.fillStyle = '#c9b2ff';
+    g.fillRect(10, 2, 1, 2); g.fillRect(22, 2, 1, 2);
+    g.fillStyle = '#0a0a12';                          // 眼罩系带
+    g.fillRect(7, 13, 1, 3);
+    g.fillStyle = '#f2f0e6';                          // 骷髅白点
+    g.fillRect(15, 12, 2, 2);
+    g.fillStyle = 'rgba(0,0,0,0.35)';                 // 眼罩阴影
+    g.fillRect(7, 11, 11, 1);
+    g.fillStyle = '#f2f0e6';                          // 白领口
+    g.fillRect(9, 20, 14, 1);
+    g.fillStyle = '#0a0a12';                          // 裙褶
+    g.fillRect(13, 24, 1, 8); g.fillRect(18, 24, 1, 8);
+    g.fillStyle = '#2a3150';                          // 鞋底
+    g.fillRect(6, 38, 7, 1); g.fillRect(20, 38, 7, 1);
+  }
+
+  /* 皮肤的形状差异（领口 / 下摆 / 腰带或口袋） */
+  if (skinId === 1) {
+    if (kind === 'mukuro') {
+      g.fillStyle = '#553a92'; g.fillRect(11, 30, 10, 1); g.fillRect(11, 34, 10, 1);
+      g.fillStyle = '#f2f0e6'; g.fillRect(14, 22, 1, 3); g.fillRect(18, 22, 1, 3);
+    } else {
+      g.fillStyle = '#e2ecfa'; g.fillRect(10, 21, 3, 1); g.fillRect(20, 21, 3, 1);
+      g.fillStyle = '#1e3a76'; g.fillRect(12, 22, 9, 1);
+    }
+  } else if (skinId === 2) {
+    if (kind === 'mukuro') {
+      g.fillStyle = '#c9433c'; g.fillRect(14, 22, 4, 2); g.fillRect(15, 24, 2, 6);
+    } else {
+      g.fillStyle = '#c9433c'; g.fillRect(14, 21, 4, 2); g.fillRect(15, 23, 2, 3);
+    }
+  } else if (skinId === 3) {
+    if (kind === 'mukuro') {
+      g.fillStyle = '#7b4bd0'; g.fillRect(15, 22, 2, 8);
+      g.fillStyle = '#0f1118'; g.fillRect(11, 33, 10, 1);
+    } else {
+      g.fillStyle = '#3f6fd0'; g.fillRect(15, 22, 2, 6);
+      g.fillStyle = '#0f1118'; g.fillRect(12, 33, 9, 1);
+    }
+  } else if (skinId === 4) {
+    if (kind === 'mukuro') {
+      g.fillStyle = '#f2ead6'; g.fillRect(9, 28, 15, 3);
+      g.fillStyle = '#3a2057'; g.fillRect(10, 23, 12, 1);
+    } else {
+      g.fillStyle = '#f6d6de'; g.fillRect(9, 27, 15, 3);
+      g.fillStyle = '#2c557f'; g.fillRect(10, 22, 12, 1);
+    }
+  }
+}
+
+function getSprite(kind, legs, skinId) {
+  var sid = skinId || 0;
+  var key = kind + '_' + legs + '_' + sid;
   if (SPR_CACHE[key]) return SPR_CACHE[key];
   var body = kind === 'mukuro' ? MUK_BODY : CHR_BODY;
   var legsSet = kind === 'mukuro' ? MUK_LEGS : CHR_LEGS;
   var rows = body.concat(legsSet[legs] || legsSet.stand);
-  SPR_CACHE[key] = buildSprite(rows, kind === 'mukuro' ? PAL_M : PAL_C);
+  SPR_CACHE[key] = buildSprite(rows, palFor(kind, SKINS[sid] || SKINS[0]), kind, sid);
   return SPR_CACHE[key];
 }
 
-/* 三叉戟：2px 阶梯像素块，右侧手持 */
+/* 三叉戟：杆 + 缠柄 + 三根齿（1px 级，随跳跃微倾） */
 function drawTridentPx(tilt) {
   var i, x, y, t = tilt || 0;
   ctx.fillStyle = '#8f96a8';
-  for (i = 0; i < 10; i++) {          // 杆，从脚边往上、略向右
-    x = 11 + Math.round(i * 0.35) + t;
-    y = 2 - i * 2;
+  for (i = 0; i < 15; i++) {                     // 杆
+    x = 12 + Math.round(i * 0.4) + t;
+    y = 0 - i * 2;
     ctx.fillRect(x, y, 2, 2);
   }
-  x = 11 + 3 + t;
-  y = -18;
-  ctx.fillStyle = '#c9d0dd';
-  ctx.fillRect(x - 2, y, 8, 2);        // 叉头横梁
-  ctx.fillStyle = '#e9eef7';
-  ctx.fillRect(x - 2, y - 6, 2, 6);
-  ctx.fillRect(x + 2, y - 8, 2, 8);
-  ctx.fillRect(x + 6, y - 6, 2, 6);
+  ctx.fillStyle = '#6d7686';                     // 缠柄
+  for (i = 0; i < 4; i++) ctx.fillRect(11 + t, -1 - i * 4, 3, 1);
+  x = 12 + 6 + t;
+  y = -30;
+  ctx.fillStyle = '#c9d0dd';                     // 横梁
+  ctx.fillRect(x - 2, y, 10, 2);
+  ctx.fillStyle = '#e9eef7';                     // 三根齿
+  ctx.fillRect(x - 2, y - 8, 2, 8);
+  ctx.fillRect(x + 2, y - 11, 2, 11);
+  ctx.fillRect(x + 6, y - 8, 2, 8);
+  ctx.fillStyle = '#8f96a8';
+  ctx.fillRect(x + 2, y - 13, 2, 2);             // 中齿尖
 }
 
 /* ---------- 远景：黑曜中学电影院（三层视差） ---------- */
@@ -1974,6 +2718,7 @@ function drawWraiths(L) {
   var i, k, w, cx, hw, y0, y1, eye, ey, wob;
   for (i = 0; i < L.wraiths.length; i++) {
     w = L.wraiths[i];
+    if (w.dead) continue;
     cx = Math.round(w.x + w.w / 2);
     y0 = Math.round(w.y);
     y1 = Math.round(w.y + w.h);
@@ -2028,7 +2773,7 @@ function charLegs(c) {
 
 function drawCharArt(c, scale) {
   var sc = scale || 1;
-  var spr = getSprite(c.kind, charLegs(c));
+  var spr = getSprite(c.kind, charLegs(c), ACCT ? ACCT.currentSkin : 0);
   var idle = (Math.abs(c.vx) < 0.4 && c.onGround && Math.floor(frameT / 22) % 2) ? -2 : 0;
   var tilt = c.vy < -1.5 ? -1 : (c.vy > 2 ? 1 : 0);
 
@@ -2078,19 +2823,10 @@ function drawParticles() {
     var p = particles[i];
     ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
     if (p.txt) {
-      var str = p.txt, k, j;
-      for (k = 0; k < str.length; k++) {
-        var gl = GLYPH[str.charAt(k)];
-        if (!gl) continue;
-        for (j = 0; j < 5; j++) {
-          var row = gl[j];
-          for (var m = 0; m < 3; m++) {
-            if (row.charAt(m) === '.') continue;
-            ctx.fillStyle = PIX.gold;
-            ctx.fillRect(p.x + k * 8 + m * 2, p.y + j * 2, 2, 2);
-          }
-        }
-      }
+      ctx.font = '8px "Microsoft YaHei", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = p.col || PIX.gold;
+      ctx.fillText(p.txt, Math.round(p.x), Math.round(p.y));
     } else {
       ctx.fillStyle = p.col;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s || 2, p.s || 2);
@@ -2130,7 +2866,7 @@ function updateHud() {
 
 /* ---------- 渲染 ---------- */
 function render() {
-  ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.imageSmoothingEnabled = false;
 
   if (state.mode === 'menu') {
@@ -2160,18 +2896,415 @@ function render() {
   drawSpikes(level);
   drawCans(level);
   drawWraiths(level);
+  drawMonsters(level);
+  drawCrate(level);
+  drawSkillFx();
+  drawBullets();
   drawPlates(level);
   drawDoors(level);
   drawGoals(level);
   for (var i = 0; i < chars.length; i++) drawCharObj(chars[i]);
+  for (var ai = 0; ai < chars.length; ai++) drawAttackFx(chars[ai]);
   drawParticles();
+  drawSeeOverlay(level);
   ctx.restore();
 
+  if (state.whiteFlash > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,' + (state.whiteFlash / 4 * 0.55).toFixed(2) + ')';
+    ctx.fillRect(0, 0, VW, VH);
+  }
+  if (state.levelFlash > 0) {
+    ctx.fillStyle = 'rgba(255,240,180,' + (state.levelFlash / 56 * 0.28).toFixed(2) + ')';
+    ctx.fillRect(0, 0, VW, VH);
+  }
+
   updateHud();
+  updateHud2();
+  refreshSkillPadState();
 }
 /* ============================================================
    界面（DOM）：菜单 / 暂停 / 过关 / 二维码
    ============================================================ */
+/* ---------- 怪物 / 木箱 / 弹幕 / 技能特效 绘制 ---------- */
+var PAR_TIME = [60, 80, 90, 110];
+var GLYPH_Q = ['.###.', '#...#', '....#', '...#.', '..#..', '..#..', '.....'];
+
+function drawCrate(L) {
+  var cr = L.crate, x, y, k, j;
+  if (!cr || cr.broken) return;
+  x = cr.x; y = cr.y;
+  ctx.fillStyle = '#5c3d22'; ctx.fillRect(x, y, 24, 24);
+  ctx.fillStyle = '#94663f'; ctx.fillRect(x + 1, y + 1, 22, 22);
+  ctx.fillStyle = '#7a5535';
+  ctx.fillRect(x + 1, y + 11, 22, 2);
+  ctx.fillRect(x + 11, y + 1, 2, 22);
+  ctx.fillStyle = '#3f2814';
+  ctx.fillRect(x + 1, y + 1, 3, 3);   ctx.fillRect(x + 20, y + 1, 3, 3);
+  ctx.fillRect(x + 1, y + 20, 3, 3);  ctx.fillRect(x + 20, y + 20, 3, 3);
+  ctx.fillStyle = 'rgba(242,240,230,0.32)';
+  for (k = 0; k < GLYPH_Q.length; k++) {
+    for (j = 0; j < 5; j++) {
+      if (GLYPH_Q[k].charAt(j) === '#') ctx.fillRect(x + 9 + j, y + 6 + k, 1, 1);
+    }
+  }
+  if (Math.floor(frameT / 40) % 2) {
+    ctx.fillStyle = 'rgba(255,204,77,0.55)';
+    ctx.fillRect(x + 2, y + 2, 1, 1);
+  }
+}
+
+function drawGhost(m) {
+  var cx = Math.round(m.x + m.w / 2), top = Math.round(m.y), k;
+  var wob = Math.round(Math.sin(frameT * 0.05 + (m.t || 0)) * 2);
+  ctx.fillStyle = 'rgba(123,75,208,0.16)';
+  ctx.fillRect(cx - 16, top - 3, 32, m.h + 12);
+  ctx.fillStyle = 'rgba(26,16,40,0.88)';
+  ctx.fillRect(cx - 9 + wob, top, 18, 8);
+  ctx.fillRect(cx - 11 + wob, top + 7, 22, 11);
+  for (k = 0; k < 4; k++) ctx.fillRect(cx - 10 + k * 5 + wob, top + 17, 4, 6 + (k % 2) * 3);
+  ctx.fillStyle = '#dfe7ff';
+  ctx.fillRect(cx - 6 + wob, top + 3, 3, 3);
+  ctx.fillRect(cx + 3 + wob, top + 3, 3, 3);
+  ctx.fillStyle = 'rgba(160,124,255,0.55)';
+  ctx.fillRect(cx - 11 + wob, top + 7, 1, 11);
+  ctx.fillRect(cx + 10 + wob, top + 7, 1, 11);
+  if (m.hitT > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillRect(cx - 12, top, 24, 20);
+  }
+}
+
+function drawGuard(m) {
+  var cx = Math.round(m.x + m.w / 2), top = Math.round(m.y), d = m.dir || -1;
+  ctx.fillStyle = 'rgba(12,8,20,0.92)';
+  ctx.fillRect(cx - 9, top + 8, 18, m.h - 8);
+  ctx.fillRect(cx - 8, top, 16, 10);
+  ctx.fillStyle = 'rgba(160,124,255,0.35)';
+  ctx.fillRect(cx - 9, top + 10, 1, m.h - 12);
+  ctx.fillRect(cx + 8, top + 10, 1, m.h - 12);
+  ctx.fillStyle = '#e9eef7';
+  ctx.fillRect(cx - 6, top + 3, 12, 4);
+  ctx.fillStyle = '#e83b3b';
+  ctx.fillRect(cx + d * 3 - 1, top + 4, 3, 2);
+  ctx.fillStyle = '#8f96a8';
+  ctx.fillRect(d > 0 ? cx + 8 : cx - 14, top + 13, 6, 2);
+  if (m.hitT > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillRect(cx - 10, top, 20, m.h);
+  }
+}
+
+function drawMonsters(L) {
+  var i, m;
+  for (i = 0; i < (L.monsters || []).length; i++) {
+    m = L.monsters[i];
+    if (m.dead) continue;
+    if (m.type === 'ghost') drawGhost(m);
+    else if (m.type === 'guard') drawGuard(m);
+  }
+}
+
+function drawBullets() {
+  var i, b;
+  for (i = 0; i < bullets.length; i++) {
+    b = bullets[i];
+    ctx.fillStyle = 'rgba(232,59,59,0.35)';
+    ctx.fillRect(b.x - 2, b.y - 2, 10, 10);
+    ctx.fillStyle = '#ff8a8a';
+    ctx.fillRect(b.x, b.y, 6, 6);
+    ctx.fillStyle = '#e83b3b';
+    ctx.fillRect(b.x + 1, b.y + 1, 4, 4);
+  }
+}
+
+function drawSkillFx() {
+  var i, f, k, bx, fx, fh, hh, top, alpha;
+  for (i = 0; i < skillFx.length; i++) {
+    f = skillFx[i];
+    if (f.type === 'lava') {
+      hh = f.hNow || 0; top = f.y - hh;
+      ctx.fillStyle = 'rgba(255,110,40,0.22)';
+      ctx.fillRect(f.x - 5, top - 5, f.w + 10, hh + 7);
+      ctx.fillStyle = '#b8331d';
+      ctx.fillRect(f.x, top, f.w, hh);
+      ctx.fillStyle = '#e2452a';
+      ctx.fillRect(f.x + 2, top + 2, f.w - 4, hh - 2);
+      ctx.fillStyle = '#ffd27a';
+      for (k = 0; k < 6; k++) {
+        bx = f.x + 1 + (k * 4) % (f.w - 2);
+        ctx.fillRect(bx, top - 2 + (frameT + k * 3) % 4, 3, 3);
+      }
+    } else if (f.type === 'fire') {
+      alpha = Math.min(1, f.t / 18) * (f.max - f.t) / f.max;
+      ctx.fillStyle = 'rgba(120,20,20,' + (0.30 * alpha).toFixed(2) + ')';
+      ctx.fillRect(f.x, f.y - f.h, f.w, f.h);
+      ctx.fillStyle = 'rgba(226,69,42,' + (0.55 * alpha).toFixed(2) + ')';
+      for (k = 0; k < 10; k++) {
+        fx = f.x + 3 + k * 7;
+        fh = 18 + ((frameT + k * 9) % 34);
+        ctx.fillRect(fx, f.y - fh, 5, fh);
+      }
+    }
+  }
+}
+
+function drawAttackFx(c) {
+  if (!c.atk) return;
+  var ar = attackRect(c), t = c.atk.t, k;
+  var a = t < 3 ? t / 3 : (t < 9 ? 1 : Math.max(0, 1 - (t - 9) / 5));
+  ctx.globalAlpha = a * 0.85;
+  ctx.fillStyle = 'rgba(201,178,255,0.35)';
+  ctx.fillRect(ar.x, ar.y + 2, ar.w, 32);
+  ctx.fillStyle = '#e9eef7';
+  for (k = 0; k < 3; k++) ctx.fillRect(ar.x + 4, ar.y + 6 + k * 10, ar.w - 8, 2);
+  ctx.globalAlpha = 1;
+}
+
+/* 观照：压暗 + 轮廓高亮 */
+function drawSeeOverlay(L) {
+  var on = false, i, k, r, m;
+  for (i = 0; i < chars.length; i++) if (chars[i].seeT > 0) on = true;
+  if (!on) return;
+  ctx.fillStyle = 'rgba(6,3,14,0.58)';
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(155,233,255,0.9)';
+  for (i = 0; i < L.solids.length; i++) { r = L.solids[i]; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
+  for (i = 0; i < L.oneways.length; i++) { r = L.oneways[i]; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
+  ctx.strokeStyle = 'rgba(255,204,77,0.9)';
+  for (i = 0; i < L.plates.length; i++) { r = L.plates[i]; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
+  for (i = 0; i < L.doors.length; i++) { r = L.doors[i]; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
+  if (L.crate && !L.crate.broken) {
+    ctx.strokeStyle = 'rgba(255,204,77,0.95)';
+    ctx.strokeRect(L.crate.x + 0.5, L.crate.y + 0.5, 23, 23);
+  }
+  ctx.strokeStyle = 'rgba(232,59,59,0.9)';
+  for (i = 0; i < (L.monsters || []).length; i++) {
+    m = L.monsters[i];
+    if (m.dead) continue;
+    ctx.strokeRect(m.x + 0.5, m.y + 0.5, m.w - 1, m.h - 1);
+  }
+  for (k = 0; k < bullets.length; k++) {
+    ctx.strokeRect(bullets[k].x + 0.5, bullets[k].y + 0.5, 6, 6);
+  }
+}
+
+/* ---------- 等级 HUD ---------- */
+var lvTxtEl = null, expFillEl = null, pineTxtEl = null, enFillEl = null, enTxtEl = null;
+var skillBarEl = null, skEls = [], enWrapEl = null;
+
+function initHud2() {
+  lvTxtEl = document.getElementById('lvTxt');
+  expFillEl = document.getElementById('expFill');
+  pineTxtEl = document.getElementById('pineTxt');
+  enFillEl = document.getElementById('enFill');
+  enTxtEl = document.getElementById('enTxt');
+  enWrapEl = document.getElementById('enWrap');
+  skillBarEl = document.getElementById('skillBar');
+  if (!skillBarEl) return;
+  skillBarEl.innerHTML = '';
+  skEls = [];
+  for (var i = 0; i < 6; i++) {
+    var d = document.createElement('div');
+    d.className = 'sk';
+    d.textContent = String(i + 1);
+    var mask = document.createElement('b');
+    d.appendChild(mask);
+    skillBarEl.appendChild(d);
+    skEls.push({ box: d, mask: mask });
+  }
+  var lava = document.createElement('div');
+  lava.className = 'sk';
+  lava.textContent = '柱';
+  lava.id = 'skLava';
+  skillBarEl.appendChild(lava);
+}
+
+function hudChar() {
+  for (var i = 0; i < chars.length; i++) if (chars[i].kind === 'mukuro') return chars[i];
+  return chars[0];
+}
+
+function hudLavaChar() {
+  for (var i = 0; i < chars.length; i++) if (chars[i].kind === 'chrome') return chars[i];
+  return null;
+}
+
+function updateHud2() {
+  if (!lvTxtEl) return;
+  var lv = 'Lv.' + ACCT.level;
+  if (lvTxtEl.textContent !== lv) lvTxtEl.textContent = lv;
+  var need = expNeed(ACCT.level);
+  expFillEl.style.width = Math.min(100, (ACCT.exp / need) * 100).toFixed(1) + '%';
+  if (pineTxtEl.textContent !== String(ACCT.pineapple)) pineTxtEl.textContent = ACCT.pineapple;
+
+  var m = hudChar(), lav = hudLavaChar(), i, cd, unlocked, cls;
+  if (m) {
+    enFillEl.style.width = Math.max(0, Math.min(100, Math.round(m.energy))) + '%';
+    enTxtEl.textContent = Math.round(m.energy);
+  }
+  for (i = 0; i < 6; i++) {
+    cd = m ? m.cd[i] : 0;
+    unlocked = i < ACCT.skillsUnlocked;
+    cls = 'sk';
+    if (!unlocked) cls += ' lock';
+    else if (cd > 0) cls += ' cd';
+    else cls += ' on';
+    if (skEls[i]) skEls[i].box.style.display = (state.modeKey === 'chrome') ? 'none' : '';
+    if (skEls[i] && skEls[i].box.className !== cls) skEls[i].box.className = cls;
+    if (skEls[i]) skEls[i].mask.style.height = (unlocked && cd > 0 ? Math.round(cd / SKILL_DEF[i].cd * 100) : 0) + '%';
+  }
+  var lvEl = document.getElementById('skLava');
+  if (lvEl) {
+    var lavaCd = lav ? lav.cd[6] : 0;
+    lvEl.className = 'sk' + (lav && lavaCd <= 0 ? ' on' : (lav ? ' cd' : ' lock'));
+    lvEl.style.display = lav ? '' : 'none';
+  }
+}
+
+/* ---------- 商店 ---------- */
+var shopEl = null, shopOpen = false, shopReturn = 'menu';
+
+function openShop(from) {
+  shopReturn = from || 'menu';
+  if (!shopEl) shopEl = document.getElementById('shopScreen');
+  fillShop();
+  addClass(shopEl, 'show');
+  shopOpen = true;
+  if (state.mode === 'play') pauseGame();
+}
+
+function closeShop() {
+  if (shopEl) removeClass(shopEl, 'show');
+  shopOpen = false;
+  if (shopReturn === 'pause') setMode('pause');
+  else setMode('menu');
+}
+
+function fillShop() {
+  var sp = document.getElementById('shopPine'), sl = document.getElementById('shopLv');
+  if (sp) sp.textContent = ACCT.pineapple;
+  if (sl) sl.textContent = ACCT.level;
+
+  var list = document.getElementById('skinList'), i, sk, owned, cur, b;
+  if (!list) return;
+  list.innerHTML = '';
+  for (i = 0; i < SKINS.length; i++) {
+    sk = SKINS[i];
+    owned = ACCT.ownedSkins.indexOf(sk.id) >= 0;
+    cur = ACCT.currentSkin === sk.id;
+    b = document.createElement('button');
+    b.className = 'skinCard' + (owned ? ' owned' : '') + (cur ? ' cur' : '') + (!owned && ACCT.pineapple < sk.price ? ' lock' : '');
+    b.innerHTML = '<div class="nm">' + sk.name + (cur ? '　·在用' : '') + '</div>' +
+      '<div class="pr">' + (owned ? (cur ? '已装备' : '点一下换上') : sk.price + ' 凤梨') + '</div>';
+    b.setAttribute('data-skin', sk.id);
+    b.addEventListener('click', onSkinClick);
+    list.appendChild(b);
+  }
+
+  var tl = document.getElementById('tridentList');
+  if (!tl) return;
+  tl.innerHTML = '';
+  var need, price, have, can, tb;
+  for (i = 0; i < 3; i++) {
+    need = 20 + i * 5; price = [50, 120, 250][i];
+    have = ACCT.tridentLevel >= i + 1;
+    can = ACCT.level >= need && ACCT.tridentLevel === i && ACCT.pineapple >= price;
+    tb = document.createElement('button');
+    tb.className = 'skinCard' + (have ? ' owned cur' : (can ? '' : ' lock'));
+    tb.innerHTML = '<div class="nm">三叉戟·Lv' + (i + 1) + '</div><div class="pr">' +
+      (ACCT.level < need ? 'Lv.' + need + ' 解锁' : (have ? '已升级' : price + ' 凤梨')) + '</div>' +
+      '<div style="color:#9aa3b4;font-size:12px;">' + ['攻击距离 +30%', '伤害 +1（雾影一击死）', '穿透两个目标，命中击退'][i] + '</div>';
+    tb.setAttribute('data-tri', i);
+    tb.addEventListener('click', onTridentClick);
+    tl.appendChild(tb);
+  }
+}
+
+function onSkinClick() {
+  var id = parseInt(this.getAttribute('data-skin'), 10);
+  var sk = SKINS[id];
+  if (ACCT.ownedSkins.indexOf(id) < 0) {
+    if (ACCT.pineapple < sk.price) { toast('凤梨不够：还差 ' + (sk.price - ACCT.pineapple), 1200); return; }
+    ACCT.pineapple -= sk.price;
+    ACCT.ownedSkins.push(id);
+    toast('买到「' + sk.name + '」，已换上', 1400);
+  }
+  ACCT.currentSkin = id;
+  saveAcct();
+  fillShop();
+}
+
+function onTridentClick() {
+  var i = parseInt(this.getAttribute('data-tri'), 10);
+  var need = 20 + i * 5, price = [50, 120, 250][i];
+  if (ACCT.tridentLevel >= i + 1) return;
+  if (ACCT.tridentLevel !== i) { toast('先升上一级', 1200); return; }
+  if (ACCT.level < need) { toast('Lv.' + need + ' 才解锁', 1200); return; }
+  if (ACCT.pineapple < price) { toast('凤梨不够：还差 ' + (price - ACCT.pineapple), 1200); return; }
+  ACCT.pineapple -= price;
+  ACCT.tridentLevel = i + 1;
+  saveAcct();
+  fillShop();
+  toast('三叉戟升到 Lv' + (i + 1), 1400);
+}
+
+/* ---------- 触屏技能键 ---------- */
+function buildSkillPad() {
+  var pad = document.getElementById('skillPad');
+  if (!pad) return;
+  pad.innerHTML = '';
+  if (!isTouch) { pad.className = ''; return; }
+  pad.className = 'show';
+  var hasM = state.modeKey !== 'chrome';
+  var hasC = state.modeKey !== 'mukuro';
+  var k, b, lb;
+  if (hasM) {
+    for (k = 0; k < 6; k++) {
+      b = document.createElement('button');
+      b.className = 'skb' + (k < ACCT.skillsUnlocked ? '' : ' lock');
+      b.textContent = String(k + 1);
+      b.setAttribute('data-skill', 'm' + k);
+      pad.appendChild(b);
+    }
+  }
+  if (hasC) {
+    lb = document.createElement('button');
+    lb.className = 'skb';
+    lb.textContent = '柱';
+    lb.setAttribute('data-skill', 'c6');
+    pad.appendChild(lb);
+  }
+  var i;
+  for (i = 0; i < pad.children.length; i++) {
+    pad.children[i].addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      var v = this.getAttribute('data-skill'), idx = parseInt(v.charAt(1), 10);
+      if (v.charAt(0) === 'm') castSkill(hudChar(), idx);
+      else castLava(hudLavaChar());
+    });
+  }
+  refreshSkillPadState();
+}
+
+function refreshSkillPadState() {
+  var pad = document.getElementById('skillPad');
+  if (!pad || !pad.children.length) return;
+  var i, el, sk, cd, unlocked;
+  for (i = 0; i < pad.children.length; i++) {
+    el = pad.children[i];
+    sk = el.getAttribute('data-skill');
+    if (sk.charAt(0) === 'm') {
+      unlocked = parseInt(sk.charAt(1), 10) < ACCT.skillsUnlocked;
+      cd = 0;
+      el.className = 'skb' + (unlocked ? '' : ' lock');
+    } else {
+      var ch = hudLavaChar();
+      el.className = 'skb' + (ch && ch.cd[6] > 0 ? ' cd' : '');
+    }
+  }
+}
+
 var menuScreen = document.getElementById('menuScreen');
 var pauseScreen = document.getElementById('pauseScreen');
 var clearScreen = document.getElementById('clearScreen');
@@ -2191,6 +3324,7 @@ function setMode(m) {
   if (showPlay) addClass(playLayer, 'show'); else removeClass(playLayer, 'show');
   if (m === 'pause') addClass(pauseScreen, 'show'); else removeClass(pauseScreen, 'show');
   if (m === 'clear' || m === 'allclear') addClass(clearScreen, 'show'); else removeClass(clearScreen, 'show');
+  if (shopEl && !shopOpen) removeClass(shopEl, 'show');
 
   // 暂停键只在游玩时出现
   var pb = document.getElementById('pauseBtn');
@@ -2330,7 +3464,9 @@ function fillClearScreen() {
   } else {
     info.innerHTML = '本关用时 <b>' + fmtTime(state.lastTime) + '</b>　·　累计 ' + fmtTime(state.totalTime) +
       '　·　死亡 ' + state.deaths +
-      '<br>罐头 ' + state.cansGot + '/3　·　评价 <b>' + starText(lastStars) + '</b>';
+      '<br>罐头 ' + state.cansGot + '/3　·　评价 <b>' + starText(lastStars) + '</b>' +
+      '<br><span class="pin"></span><b>凤梨 +' + (state.clearPine || 0) + '</b>　·　经验 +' + (state.clearExp || 0) +
+      '　·　现为 Lv.' + ACCT.level;
     next.textContent = '进入下一关';
   }
 }
@@ -2375,6 +3511,9 @@ document.getElementById('btnResume').addEventListener('click', function () { res
 document.getElementById('btnRetry').addEventListener('click', function () { retryLevel(); });
 document.getElementById('btnQuit').addEventListener('click', function () { toMenu(); });
 document.getElementById('btnClearBack').addEventListener('click', function () { toMenu(); });
+document.getElementById('btnShop').addEventListener('click', function () { openShop('menu'); });
+document.getElementById('btnShop2').addEventListener('click', function () { openShop('pause'); });
+document.getElementById('shopBack').addEventListener('click', function () { closeShop(); });
 document.getElementById('btnNext').addEventListener('click', function () {
   if (state.mode === 'allclear') { toMenu(); return; }
   state.levelIndex++;
@@ -2536,6 +3675,13 @@ function onPress(code) {
   if (state.mode === 'play') {
     if (code === 'KeyR') { retryLevel(); return; }
     if (code === 'Escape') { toMenu(); return; }
+    if (code === 'KeyP') { pauseGame(); return; }
+    if (code === 'KeyJ' || code === 'KeyK') { var mc0 = hudChar(); if (mc0) tryAttack(mc0); return; }
+    if (code.indexOf('Digit') === 0) {
+      var dg = parseInt(code.charAt(5), 10);
+      if (dg >= 1 && dg <= 6) { castSkill(hudChar(), dg - 1); return; }
+      if (dg === 7) { castLava(hudLavaChar()); return; }
+    }
     for (var i = 0; i < chars.length; i++) {
       var c = chars[i];
       if (!c.alive) continue;
@@ -2567,12 +3713,12 @@ function resize() {
   var s = Math.min(availW / VW, availH / VH);
   var cssW = Math.floor(VW * s), cssH = Math.floor(VH * s);
 
-  // 内部分辨率固定 480×270，CSS 拉满 → 硬边像素
-  cv.width = 480;
-  cv.height = 270;
+  // 内部分辨率固定 1920×1080，逻辑坐标 960×540 → 统一 2 倍整数缩放，不糊
+  cv.width = 1920;
+  cv.height = 1080;
   cv.style.width = cssW + 'px';
   cv.style.height = cssH + 'px';
-  ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.mozImageSmoothingEnabled = false;
   ctx.webkitImageSmoothingEnabled = false;
@@ -2660,6 +3806,12 @@ window.__FM = {
   get level() { return level; },
   get chars() { return chars; },
   get keys() { return keyState; },
+  get fx() { return skillFx; },
+  get bullets() { return bullets; },
+  get acct() { return ACCT; },
+  get parts() { return particles; },
+  genCrate: function () { spawnCrate(level); return level.crate; },
+  drop: function (kind) { if (level && level.crate) crateDrop(level.crate); },
   start: function (i) { startMode(i); },
   goto: function (modeKey, idx) { state.modeKey = modeKey; state.levelIndex = idx; state.totalTime = 0; loadLevel(); },
   press: function (code) { pressKey(code); },
@@ -2684,7 +3836,7 @@ function boot() {
   resize();
 
   // 先刷一屏底色，避免闪白
-  ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = PIX.bg;
   ctx.fillRect(0, 0, VW, VH);
 
@@ -2704,6 +3856,8 @@ function boot() {
   updateMenuStars();
   highlightMenu();
   buildPads();
+  initHud2();
+  buildSkillPad();
   setMode('menu');
 
   // 调试直达：#coop-2 / #mukuro-1 / #chrome-3（不影响正常玩法）
@@ -2738,6 +3892,27 @@ boot();
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
