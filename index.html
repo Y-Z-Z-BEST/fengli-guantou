@@ -1050,10 +1050,11 @@ function stepChar(c, L) {
   var dir = (right ? 1 : 0) - (left ? 1 : 0);
   if (dir !== 0) c.facing = dir;
 
+  var spd = (c.mistT > 0) ? 1.35 : 1;
   if (dir !== 0) {
-    c.vx += dir * ACC;
-    if (c.vx > MAX_VX) c.vx = MAX_VX;
-    if (c.vx < -MAX_VX) c.vx = -MAX_VX;
+    c.vx += dir * ACC * spd;
+    if (c.vx > MAX_VX * spd) c.vx = MAX_VX * spd;
+    if (c.vx < -MAX_VX * spd) c.vx = -MAX_VX * spd;
   } else {
     c.vx *= FRICTION;
     if (Math.abs(c.vx) < 0.1) c.vx = 0;
@@ -1244,7 +1245,7 @@ function kill(c) {
 function checkHazards(L) {
   for (var i = 0; i < chars.length; i++) {
     var c = chars[i];
-    if (!c.alive || c.invulnT > 0) continue;
+    if (!c.alive || c.invulnT > 0 || c.mistT > 0) continue;
     var r = chRect(c), s, z;
 
     // 尖刺判定比画面瘦一圈：蹭边不算死
@@ -1661,11 +1662,11 @@ function updateMonsters(L) {
       m.t = (m.t || 0) + 1;
       m.y = m.y0 + Math.sin(m.t * 0.045) * 20;      // 上下浮动 40px
     } else if (m.type === 'guard') {
-      t = nearestChar(m);
+      t = decoyTarget(m) || nearestChar(m);
       if (t) {
         m.dir = (t.x < m.x) ? -1 : 1;
         if (m.cd > 0) m.cd--;
-        else if (Math.abs((t.x + CH_W / 2) - (m.x + m.w / 2)) < 420) {
+        else if (Math.abs((t.x + (t.w || CH_W) / 2) - (m.x + m.w / 2)) < 420) {
           bullets.push({ x: m.x + m.w / 2 - 3, y: m.y + 9, vx: m.dir * 2.1, vy: 0, life: 240, from: 'guard' });
           m.cd = 30; sfx('shoot');
         }
@@ -1768,16 +1769,19 @@ var SKILL_DEF = [
 ];
 
 function castSkill(c, idx) {
+  if (!c) return;
   if (idx < 0 || idx > 6) return;
   if (idx === 6) { castLava(c); return; }
-  if (idx >= ACCT.skillsUnlocked) { toast('第 ' + (idx + 2) + ' 关通关后解锁「六道·' + SKILL_DEF[idx].name + '」', 1400); sfx('nope'); return; }
-  var d = SKILL_DEF[idx];
+  var def = skillDefFor(c);
+  if (idx >= ACCT.skillsUnlocked) { toast('第 ' + (idx + 2) + ' 关通关后解锁「' + def[idx].name + '」', 1400); sfx('nope'); return; }
+  var d = def[idx];
   if (c.cd[idx] > 0) { sfx('nope'); return; }
   if (c.energy < d.cost) { flashEnergy(); sfx('nope'); return; }
   c.energy -= d.cost;
   c.cd[idx] = d.cd;
   c.castT = 8;
   sfx('skill');
+  if (c.kind === 'chrome') { chromeSkill(c, idx); return; }
   if (idx === 0) { c.floatT = 180; c.airJump = true; }
   else if (idx === 1) { c.seeT = 120; }
   else if (idx === 2) { c.dashT = 18; c.dashDir = c.facing; }
@@ -1796,6 +1800,147 @@ function castLava(c) {
   skillFx.push({ type: 'lava', x: c.x + CH_W / 2 - 12, y: c.y + CH_H, w: 24, h: 64, t: 0, rise: 18, max: 108 });
   sfx('lava');
 }
+/* ---------- 库洛姆专属六道（幻术系，和骸的六道分开） ---------- */
+var CHR_DEF = [
+  { key: 1, name: '雾隐',       cost: 20, cd: 300 },
+  { key: 2, name: '幻影替身',   cost: 25, cd: 420 },
+  { key: 3, name: '骷髅落',     cost: 25, cd: 360 },
+  { key: 4, name: '雾墙',       cost: 20, cd: 300 },
+  { key: 5, name: '三叉戟投掷', cost: 25, cd: 300 },
+  { key: 6, name: '凭依·骸影',  cost: 30, cd: 600 }
+];
+
+function skillDefFor(c) { return (c && c.kind === 'chrome') ? CHR_DEF : SKILL_DEF; }
+
+function decoyTarget(m) {
+  var best = null, bd = 1e9, i, f, d;
+  for (i = 0; i < skillFx.length; i++) {
+    f = skillFx[i];
+    if (f.type !== 'decoy') continue;
+    d = Math.abs((f.x + f.w / 2) - (m.x + m.w / 2));
+    if (d < bd) { bd = d; best = f; }
+  }
+  return best;
+}
+
+function chromeSkill(c, idx) {
+  var k, tx;
+  if (idx === 0) {                       // 雾隐：隐身 + 无敌 + 提速
+    c.mistT = 96;
+  } else if (idx === 1) {                // 幻影替身：把守影和游魂骗过去
+    skillFx.push({ type: 'decoy', x: c.x + CH_W / 2 - 11, y: c.y + CH_H - 34, w: 22, h: 34,
+                   t: 0, max: 150, by: c });
+    toast('幻影替身：站远点，让它们打影子', 1200);
+  } else if (idx === 2) {                // 骷髅落：三颗从头顶砸下
+    tx = c.x + CH_W / 2 + c.facing * 34;
+    for (k = 0; k < 3; k++) {
+      skillFx.push({ type: 'skull', x: tx - 20 + k * 18, y: c.y - 140 - k * 34, vy: 0,
+                     t: 0, max: 80, by: c });
+    }
+  } else if (idx === 3) {                // 雾墙：挡子弹、把怪推开
+    skillFx.push({ type: 'mistwall', x: c.x + (c.facing >= 0 ? CH_W : -16), y: c.y - 32,
+                   w: 16, h: 72, t: 0, max: 200, by: c });
+  } else if (idx === 4) {                // 三叉戟投掷：直线穿透
+    skillFx.push({ type: 'spear', x: c.x + CH_W / 2, y: c.y + 4, vx: (c.facing >= 0 ? 8 : -8),
+                   t: 0, max: 100, hits: [], by: c });
+  } else if (idx === 5) {                // 凭依·骸影：跟着走，自动出手
+    skillFx.push({ type: 'shade', x: c.x, y: c.y, t: 0, max: 300, atkCd: 0, by: c });
+  }
+}
+
+function fxRemove(f) {
+  var i = skillFx.indexOf(f);
+  if (i >= 0) skillFx.splice(i, 1);
+}
+
+function updateChromeFx(L) {
+  var i, k, f, m, d, dir, b;
+  for (i = skillFx.length - 1; i >= 0; i--) {
+    f = skillFx[i];
+    if (f.type === 'decoy') {
+      f.t++;
+      for (k = 0; k < L.monsters.length; k++) {
+        m = L.monsters[k];
+        if (m.dead) continue;
+        if (overlaps({ x: f.x, y: f.y, w: f.w, h: f.h }, monsterRect(m))) {
+          m.stun = 45;
+          spawnBurst(f.x + 11, f.y + 17, '155,233,255', 10);
+          fxRemove(f);
+          break;
+        }
+      }
+      if (f.t > f.max) fxRemove(f);
+    } else if (f.type === 'skull') {
+      f.t++;
+      f.vy = Math.min(9, f.vy + 1.6);
+      f.y += f.vy;
+      for (k = 0; k < L.monsters.length; k++) {
+        m = L.monsters[k];
+        if (m.dead) continue;
+        if (overlaps({ x: f.x, y: f.y, w: 12, h: 12 }, monsterRect(m))) {
+          hurtMonster(m, 2, 0, f.by);
+          spawnBurst(f.x + 6, f.y + 8, '242,240,230', 8);
+          fxRemove(f);
+          break;
+        }
+      }
+      if (f.y > 540 || f.t > f.max) fxRemove(f);
+    } else if (f.type === 'mistwall') {
+      f.t++;
+      for (k = 0; k < L.monsters.length; k++) {
+        m = L.monsters[k];
+        if (m.dead) continue;
+        if (overlaps({ x: f.x - 6, y: f.y, w: f.w + 12, h: f.h }, monsterRect(m))) {
+          dir = (m.x + m.w / 2 < f.x + f.w / 2) ? -1 : 1;
+          m.x += dir * 2;
+          if (m.stun < 10) m.stun = 10;
+        }
+      }
+      for (k = bullets.length - 1; k >= 0; k--) {
+        b = bullets[k];
+        if (b.x + 6 > f.x && b.x < f.x + f.w && b.y + 6 > f.y && b.y < f.y + f.h) {
+          spawnBurst(b.x + 3, b.y + 3, '232,59,59', 4);
+          bullets.splice(k, 1);
+        }
+      }
+      if (f.t > f.max) fxRemove(f);
+    } else if (f.type === 'spear') {
+      f.t++;
+      f.x += f.vx;
+      for (k = 0; k < L.monsters.length; k++) {
+        m = L.monsters[k];
+        if (m.dead || f.hits.indexOf(m) >= 0) continue;
+        if (overlaps({ x: f.x - 10, y: f.y, w: 20, h: 22 }, monsterRect(m))) {
+          f.hits.push(m);
+          hurtMonster(m, 2, f.vx > 0 ? 1 : -1, f.by);
+        }
+      }
+      if (f.t > f.max) fxRemove(f);
+    } else if (f.type === 'shade') {
+      f.t++;
+      if (f.by && f.by.alive) {
+        f.x += (f.by.x + f.by.facing * 22 - f.x) * 0.18;
+        f.y += (f.by.y - f.y) * 0.18;
+      }
+      if (f.atkCd > 0) f.atkCd--;
+      else {
+        var best = null, bd = 96;
+        for (k = 0; k < L.monsters.length; k++) {
+          m = L.monsters[k];
+          if (m.dead) continue;
+          d = Math.abs((m.x + m.w / 2) - f.x) + Math.abs((m.y + m.h / 2) - f.y);
+          if (d < bd) { bd = d; best = m; }
+        }
+        if (best) {
+          hurtMonster(best, 1, (best.x > f.x ? 1 : -1), f.by);
+          f.atkCd = 40;
+        } else f.atkCd = 12;
+      }
+      if (f.t > f.max) fxRemove(f);
+    }
+  }
+}
+
 
 function flashEnergy() {
   var el = document.getElementById('enWrap');
@@ -1815,6 +1960,7 @@ function updateSkills(c, L) {
   if (c.rageT > 0) c.rageT--;
   if (c.eatT > 0) c.eatT--;
   if (c.invulnT > 0) c.invulnT--;
+  if (c.mistT > 0) c.mistT--;
 
   if (c.dashT > 0) {
     c.dashT--;
@@ -1852,9 +1998,12 @@ function updateSkills(c, L) {
 }
 
 function updateSkillFx(L) {
+  updateChromeFx(L);
   var i, f, m, k;
   for (i = skillFx.length - 1; i >= 0; i--) {
     f = skillFx[i];
+    if (f.type === 'decoy' || f.type === 'skull' || f.type === 'mistwall' ||
+        f.type === 'spear' || f.type === 'shade') continue;   // 库洛姆的幻术由 updateChromeFx 管
     f.t++;
     if (f.t > f.max) { skillFx.splice(i, 1); continue; }
     if (f.type === 'lava') {
@@ -2807,7 +2956,7 @@ function drawCharArt(c, scale) {
 function drawCharObj(c) {
   if (!c.alive && c.deadTimer <= 0) return;
   ctx.save();
-  ctx.globalAlpha = c.alive ? 1 : Math.max(0, c.deadTimer / 44) * 0.8;
+  ctx.globalAlpha = c.alive ? ((c.mistT > 0) ? 0.55 : 1) : Math.max(0, c.deadTimer / 44) * 0.8;
   ctx.translate(c.x + CH_W / 2, c.y + CH_H);
   if (c.facing < 0) ctx.scale(-1, 1);
   drawCharArt(c, 1);
@@ -3061,6 +3210,51 @@ function drawSkillFx() {
         fh = 18 + ((frameT + k * 9) % 34);
         ctx.fillRect(fx, f.y - fh, 5, fh);
       }
+    } else if (f.type === 'decoy') {
+      ctx.globalAlpha = (f.t > f.max - 24) ? Math.max(0, (f.max - f.t) / 24) : 1;
+      ctx.fillStyle = 'rgba(58,111,168,0.75)';
+      ctx.fillRect(f.x, f.y + 8, f.w, f.h - 8);
+      ctx.fillRect(f.x + 4, f.y, 14, 10);
+      ctx.fillStyle = '#e9eef7';
+      ctx.fillRect(f.x + 5, f.y + 3, 4, 3);
+      ctx.fillStyle = '#0a0a12';
+      ctx.fillRect(f.x + 13, f.y + 3, 4, 3);
+      ctx.globalAlpha = 1;
+    } else if (f.type === 'skull') {
+      ctx.fillStyle = 'rgba(242,240,230,0.30)';
+      ctx.fillRect(f.x - 3, f.y - 4, 18, 20);
+      ctx.fillStyle = '#f2f0e6';
+      ctx.fillRect(f.x, f.y, 12, 10);
+      ctx.fillRect(f.x + 2, f.y + 10, 8, 3);
+      ctx.fillStyle = '#1b1030';
+      ctx.fillRect(f.x + 2, f.y + 3, 3, 3);
+      ctx.fillRect(f.x + 7, f.y + 3, 3, 3);
+      ctx.fillRect(f.x + 4, f.y + 8, 4, 1);
+    } else if (f.type === 'mistwall') {
+      ctx.fillStyle = 'rgba(123,75,208,0.30)';
+      ctx.fillRect(f.x, f.y, f.w, f.h);
+      ctx.fillStyle = 'rgba(155,233,255,0.55)';
+      for (k = 0; k < 6; k++) ctx.fillRect(f.x + 2 + k * 2, f.y + (frameT + k * 11) % f.h, 2, 10);
+      ctx.strokeStyle = 'rgba(201,178,255,0.7)';
+      ctx.strokeRect(f.x + 0.5, f.y + 0.5, f.w - 1, f.h - 1);
+    } else if (f.type === 'spear') {
+      ctx.fillStyle = 'rgba(155,233,255,0.32)';
+      ctx.fillRect(f.x - 12, f.y - 4, 24, 28);
+      ctx.fillStyle = '#c9d3e6';
+      ctx.fillRect(f.x - 1, f.y + 5, 2, 17);
+      ctx.fillRect(f.x - 7, f.y, 3, 12);
+      ctx.fillRect(f.x + 4, f.y, 3, 12);
+      ctx.fillRect(f.x - 1, f.y - 4, 2, 15);
+    } else if (f.type === 'shade') {
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = 'rgba(12,8,20,0.92)';
+      ctx.fillRect(f.x - 9, f.y + 6, 18, 24);
+      ctx.fillRect(f.x - 7, f.y - 2, 14, 10);
+      ctx.fillStyle = '#e83b3b';
+      ctx.fillRect(f.x + 2, f.y + 1, 2, 2);
+      ctx.fillStyle = 'rgba(160,124,255,0.5)';
+      ctx.fillRect(f.x - 9, f.y + 8, 1, 20);
+      ctx.globalAlpha = 1;
     }
   }
 }
@@ -3168,7 +3362,7 @@ function updateHud2() {
     else if (cd > 0) cls += ' cd';
     else cls += ' on';
     if (skEls[i] && skEls[i].box.className !== cls) skEls[i].box.className = cls;
-    if (skEls[i]) skEls[i].mask.style.height = (unlocked && cd > 0 ? Math.round(cd / SKILL_DEF[i].cd * 100) : 0) + '%';
+    if (skEls[i]) skEls[i].mask.style.height = (unlocked && cd > 0 ? Math.round(cd / skillDefFor(m)[i].cd * 100) : 0) + '%';
   }
   var lvEl = document.getElementById('skLava');
   if (lvEl) {
@@ -3908,6 +4102,11 @@ boot();
 </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
