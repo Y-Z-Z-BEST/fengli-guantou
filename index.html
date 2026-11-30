@@ -26,8 +26,8 @@
   body,#wrap,#game,.screen,.layer,.modal{cursor:none;}
   button,a,input,textarea,select,.uBtn,.pBtn,.modeBtn,#pauseBtn,.pbtn{cursor:pointer;}
   #qrModal{cursor:default;}
-  html,body,#wrap,#game,.layer,.screen,.modal{cursor:none !important;}
-  button,a,input,textarea,select,.uBtn,.pBtn,.modeBtn,#pauseBtn,.pbtn,#qrModal .uBtn{cursor:pointer !important;}
+  html,body,#wrap,#game,.layer,.screen,.modal,#wrap *{cursor:none;}
+  button,a,input,textarea,select,.uBtn,.pBtn,.modeBtn,#pauseBtn,.pbtn,#qrModal .uBtn{cursor:pointer;}
 
   /* ---------- 通用层 ---------- */
   .layer{position:absolute;left:0;top:0;right:0;bottom:0;display:none;pointer-events:none;
@@ -203,7 +203,10 @@
   .skinCard .pr{color:#ffcc4d;}
   .skinCard.owned{border-color:rgba(63,208,255,.5);}
   .skinCard.cur{border-color:#ffcc4d;box-shadow:0 0 8px rgba(255,204,77,.35);}
-  .skinCard.lock{opacity:.5;}</style>
+  .skinCard.lock{opacity:.5;}  /* ---- 指针自动隐藏：静止 1.4 秒后消失，一动就回来 ---- */
+  html.curon, html.curon body, html.curon #wrap, html.curon #wrap *{cursor:auto;}
+  html.curon #wrap button, html.curon #wrap .uBtn, html.curon #wrap .pBtn,
+  html.curon #wrap .modeBtn, html.curon #wrap .skinCard{cursor:pointer;}</style>
 </head>
 <body>
 <div id="wrap">
@@ -864,6 +867,20 @@ function removeClass(el, cls) {
 function hasClass(el, cls) {
   return el && (' ' + el.className + ' ').indexOf(' ' + cls + ' ') >= 0;
 }
+
+/* 鼠标静止就隐藏指针，别让它压在画面中央 */
+(function () {
+  var timer = 0, root = document.documentElement;
+  function showCursor() {
+    root.className += ' curon';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () {
+      root.className = root.className.replace(/\s*curon/g, '');
+    }, 1400);
+  }
+  window.addEventListener('mousemove', showCursor, { passive: true });
+  window.addEventListener('mousedown', showCursor, { passive: true });
+})();
 
 /* ============================================================
    输入（键盘与触摸统一成一套按键状态）
@@ -3892,6 +3909,8 @@ boot();
 </script>
 </body>
 </html>
+
+
 
 
 
