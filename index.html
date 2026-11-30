@@ -424,7 +424,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.3.0',
+  VERSION: 'v1.4.0',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -464,6 +464,7 @@ try {
 } catch (e) { LITE = false; }
 
 /* 手感常量（固定 60fps） */
+var LEVELS_PER_MODE = 10;            /* 每套地图 10 关 */
 var CH_W = 22, CH_H = 30;
 var GRAV = 0.85, MAX_FALL = 15.5, MAX_VX = 3.5, ACC = 0.7, FRICTION = 0.75;
 var JUMP_V = -15, COYOTE = 6, BUFFER = 6, CLIMB_UP = -2.8, CLIMB_DOWN = 2.8;
@@ -914,9 +915,196 @@ function buildLevels() {
     AL.lasers   = AL.lasers   || [];
   }
 
-  return { coop: [coop1, coop2, coop3, coop4],
-           mukuro: [mk1, mk2, mk3, mk4],
-           chrome: [ch1, ch2, ch3, ch4] };
+
+  /* ============================================================
+     第 5–10 关（扩展包）：用构造器生成，避免手写重复
+     ============================================================ */
+  function mkC(name, tip, w, cfg) {
+    var L = {
+      name: name, tip: tip, w: w,
+      spawn: { mukuro: { x: 110, y: 450 }, chrome: { x: 176, y: 450 } },
+      solids: [{ x: 0, y: 480, w: w, h: 60 }],
+      oneways: [], ladders: [], spikes: [], zones: [],
+      plates: [], doors: [], movers: [], wraiths: [],
+      cans: [], goals: [
+        { x: w - 260, y: 380, w: 34, h: 100, owner: 'mukuro' },
+        { x: w - 170, y: 380, w: 34, h: 100, owner: 'chrome' }
+      ],
+      springs: [], crumbles: [], rocks: [], lasers: []
+    };
+    if (cfg) for (var k in cfg) L[k] = cfg[k];
+    return L;
+  }
+  function mkS(kind, name, tip, w, cfg) {
+    var L = {
+      name: name, tip: tip, w: w, spawn: {},
+      solids: [{ x: 0, y: 480, w: w, h: 60 }],
+      oneways: [], ladders: [], spikes: [], zones: [],
+      plates: [], doors: [], movers: [], wraiths: [],
+      cans: [], goals: [{ x: w - 200, y: 380, w: 34, h: 100, owner: kind }],
+      springs: [], crumbles: [], rocks: [], lasers: []
+    };
+    L.spawn[kind] = { x: 110, y: 450 };
+    if (cfg) for (var k2 in cfg) L[k2] = cfg[k2];
+    return L;
+  }
+
+  /* ---- 双人图 5–10 ---- */
+  var coop5 = mkC('回声', '三处尖刺，节奏比前面快', 1700, {
+    spikes: [{ x: 480, y: 456, w: 46, h: 24 }, { x: 900, y: 456, w: 46, h: 24 }, { x: 1280, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 300, y: 440 }, { x: 760, y: 440 }, { x: 1150, y: 440 }]
+  });
+  var coop6 = mkC('交错', '梯子上高台踩第一块板，地面还有一块，两块都踩门才开', 1900, {
+    solids: [{ x: 0, y: 480, w: 1900, h: 60 }, { x: 600, y: 300, w: 420, h: 20 }],
+    ladders: [{ x: 580, y: 280, w: 22, h: 200 }],
+    spikes: [{ x: 340, y: 456, w: 46, h: 24 }, { x: 1600, y: 456, w: 46, h: 24 }],
+    plates: [{ x: 700, y: 290, w: 60, h: 10, id: 'q6a', target: 'd6' },
+             { x: 1000, y: 470, w: 60, h: 10, id: 'q6b', target: 'd6' }],
+    doors: [{ x: 1400, y: 260, w: 26, h: 220, id: 'd6' }],
+    zones: [{ x: 790, y: 210, w: 80, h: 90, type: 'purple' }, { x: 880, y: 210, w: 80, h: 90, type: 'cyan' }],
+    cans: [{ x: 300, y: 440 }, { x: 820, y: 262 }, { x: 1500, y: 440 }]
+  });
+  var coop7 = mkC('双坑', '两个深坑各一条摆渡平台，别站太边', 2200, {
+    solids: [{ x: 0, y: 480, w: 600, h: 60 }, { x: 900, y: 480, w: 500, h: 60 }, { x: 1750, y: 480, w: 450, h: 60 }],
+    movers: [{ x1: 600, y1: 470, x2: 860, y2: 470, w: 120, h: 14, speed: 1.5 },
+             { x1: 1400, y1: 470, x2: 1700, y2: 470, w: 120, h: 14, speed: 1.7 }],
+    spikes: [{ x: 1010, y: 456, w: 46, h: 24 }, { x: 1900, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 400, y: 440 }, { x: 1100, y: 440 }, { x: 1850, y: 440 }]
+  });
+  var coop8 = mkC('弹簧', '踩弹簧直接上高台，省得爬', 1800, {
+    solids: [{ x: 0, y: 480, w: 1800, h: 60 }, { x: 700, y: 330, w: 300, h: 18 }],
+    springs: [{ x: 640, y: 456, w: 46, h: 24, spring: true }],
+    plates: [{ x: 760, y: 320, w: 60, h: 10, id: 'q8', target: 'd8' }],
+    doors: [{ x: 1200, y: 260, w: 26, h: 220, id: 'd8' }],
+    spikes: [{ x: 300, y: 456, w: 46, h: 24 }, { x: 1500, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 450, y: 440 }, { x: 800, y: 292 }, { x: 1400, y: 440 }]
+  });
+  var coop9 = mkC('裂', '踩着会塌的石头过坑，激光亮灭看节奏', 2000, {
+    solids: [{ x: 0, y: 480, w: 700, h: 60 }, { x: 1200, y: 480, w: 800, h: 60 }],
+    crumbles: [{ x: 760, y: 440, w: 64, h: 12, crumble: true }, { x: 900, y: 440, w: 64, h: 12, crumble: true }],
+    movers: [{ x1: 1020, y1: 470, x2: 1080, y2: 470, w: 90, h: 14, speed: 1.0 }],
+    spikes: [{ x: 1400, y: 456, w: 46, h: 24 }],
+    lasers: [{ x: 1600, y: 380, w: 18, h: 100, period: 110, duty: 52, t: 0 }],
+    plates: [{ x: 1300, y: 470, w: 60, h: 10, id: 'q9', target: 'd9' }],
+    doors: [{ x: 1800, y: 260, w: 26, h: 220, id: 'd9' }],
+    cans: [{ x: 500, y: 440 }, { x: 800, y: 400 }, { x: 1300, y: 440 }]
+  });
+  var coop10 = mkC('终章', '两块板要同时踩住门才开，最后一段还有激光', 2400, {
+    solids: [{ x: 0, y: 480, w: 800, h: 60 }, { x: 1100, y: 480, w: 1300, h: 60 }, { x: 1300, y: 300, w: 400, h: 18 }],
+    movers: [{ x1: 800, y1: 470, x2: 1060, y2: 470, w: 120, h: 14, speed: 1.6 }],
+    ladders: [{ x: 1278, y: 290, w: 22, h: 200 }],
+    plates: [{ x: 1400, y: 290, w: 60, h: 10, id: 'qA', target: 'dA' },
+             { x: 900, y: 470, w: 60, h: 10, id: 'qB', target: 'dA' }],
+    doors: [{ x: 1900, y: 260, w: 26, h: 220, id: 'dA', mode: 'and' }],
+    lasers: [{ x: 1700, y: 380, w: 18, h: 100, period: 120, duty: 56, t: 0 }],
+    spikes: [{ x: 1180, y: 456, w: 46, h: 24 }, { x: 2150, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 500, y: 440 }, { x: 1450, y: 262 }, { x: 2250, y: 440 }]
+  });
+
+  /* ---- 骸图 5–10 ---- */
+  var mk5 = mkS('mukuro', '回廊', '一路尖刺，紫雾可以直穿省路', 1700, {
+    spikes: [{ x: 420, y: 456, w: 46, h: 24 }, { x: 860, y: 456, w: 46, h: 24 }, { x: 1240, y: 456, w: 46, h: 24 }],
+    zones: [{ x: 600, y: 380, w: 120, h: 100, type: 'purple' }],
+    cans: [{ x: 300, y: 440 }, { x: 700, y: 440 }, { x: 1100, y: 440 }]
+  });
+  var mk6 = mkS('mukuro', '第二阶', '弹簧上高台，踩板开门', 1900, {
+    solids: [{ x: 0, y: 480, w: 1900, h: 60 }, { x: 640, y: 300, w: 400, h: 20 }],
+    ladders: [{ x: 610, y: 280, w: 22, h: 200 }],
+    springs: [{ x: 530, y: 456, w: 46, h: 24, spring: true }],
+    plates: [{ x: 720, y: 290, w: 60, h: 10, id: 'm6', target: 'dm6' }],
+    doors: [{ x: 1300, y: 260, w: 22, h: 220, id: 'dm6' }],
+    spikes: [{ x: 400, y: 456, w: 46, h: 24 }, { x: 1600, y: 456, w: 46, h: 24 }],
+    zones: [{ x: 820, y: 210, w: 80, h: 90, type: 'purple' }],
+    cans: [{ x: 300, y: 440 }, { x: 740, y: 262 }, { x: 1500, y: 440 }]
+  });
+  var mk7 = mkS('mukuro', '双坑', '两个深坑，各搭一次摆渡平台', 2100, {
+    solids: [{ x: 0, y: 480, w: 580, h: 60 }, { x: 880, y: 480, w: 480, h: 60 }, { x: 1680, y: 480, w: 420, h: 60 }],
+    movers: [{ x1: 580, y1: 470, x2: 840, y2: 470, w: 120, h: 14, speed: 1.6 },
+             { x1: 1360, y1: 470, x2: 1650, y2: 470, w: 120, h: 14, speed: 1.8 }],
+    spikes: [{ x: 980, y: 456, w: 46, h: 24 }, { x: 1850, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 400, y: 440 }, { x: 1080, y: 440 }, { x: 1780, y: 440 }]
+  });
+  var mk8 = mkS('mukuro', '碎桥', '踩塌的石头过坑，落石看影子', 1800, {
+    solids: [{ x: 0, y: 480, w: 600, h: 60 }, { x: 1100, y: 480, w: 700, h: 60 }],
+    crumbles: [{ x: 660, y: 440, w: 64, h: 12, crumble: true }, { x: 800, y: 440, w: 64, h: 12, crumble: true }],
+    movers: [{ x1: 920, y1: 470, x2: 1000, y2: 470, w: 90, h: 14, speed: 1.0 }],
+    rocks: [{ x: 1320, y: 480, t: 0 }],
+    spikes: [{ x: 1500, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 450, y: 440 }, { x: 700, y: 400 }, { x: 1400, y: 440 }]
+  });
+  var mk9 = mkS('mukuro', '激光', '两道间歇激光，灭的时候冲过去', 1900, {
+    solids: [{ x: 0, y: 480, w: 1900, h: 60 }],
+    lasers: [{ x: 800, y: 380, w: 18, h: 100, period: 110, duty: 50, t: 0 },
+             { x: 1300, y: 380, w: 18, h: 100, period: 130, duty: 60, t: 30 }],
+    springs: [{ x: 500, y: 456, w: 46, h: 24, spring: true }],
+    plates: [{ x: 700, y: 470, w: 60, h: 10, id: 'm9', target: 'dm9' }],
+    doors: [{ x: 1550, y: 260, w: 22, h: 220, id: 'dm9' }],
+    spikes: [{ x: 1000, y: 456, w: 46, h: 24 }, { x: 1700, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 350, y: 440 }, { x: 1200, y: 440 }, { x: 1650, y: 440 }]
+  });
+  var mk10 = mkS('mukuro', '终章', '坑、激光、尖刺全来一遍', 2300, {
+    solids: [{ x: 0, y: 480, w: 760, h: 60 }, { x: 1060, y: 480, w: 1240, h: 60 }],
+    movers: [{ x1: 760, y1: 470, x2: 1020, y2: 470, w: 120, h: 14, speed: 1.6 }],
+    crumbles: [{ x: 1300, y: 440, w: 64, h: 12, crumble: true }],
+    rocks: [{ x: 1500, y: 480, t: 0 }],
+    lasers: [{ x: 1750, y: 380, w: 18, h: 100, period: 115, duty: 52, t: 0 }],
+    spikes: [{ x: 1150, y: 456, w: 46, h: 24 }, { x: 2000, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 500, y: 440 }, { x: 1320, y: 400 }, { x: 2100, y: 440 }]
+  });
+
+  /* ---- 库洛姆图 5–10 ---- */
+  var ch5 = mkS('chrome', '回响', '一路尖刺，青幻影可以直穿省路', 1700, {
+    spikes: [{ x: 440, y: 456, w: 46, h: 24 }, { x: 880, y: 456, w: 46, h: 24 }, { x: 1260, y: 456, w: 46, h: 24 }],
+    zones: [{ x: 620, y: 380, w: 120, h: 100, type: 'cyan' }],
+    cans: [{ x: 310, y: 440 }, { x: 720, y: 440 }, { x: 1120, y: 440 }]
+  });
+  var ch6 = mkS('chrome', '阶影', '梯子上高台，踩板开门', 1900, {
+    solids: [{ x: 0, y: 480, w: 1900, h: 60 }, { x: 660, y: 300, w: 400, h: 20 }],
+    ladders: [{ x: 630, y: 280, w: 22, h: 200 }],
+    plates: [{ x: 760, y: 290, w: 60, h: 10, id: 'c6', target: 'dc6' }],
+    doors: [{ x: 1320, y: 260, w: 22, h: 220, id: 'dc6' }],
+    spikes: [{ x: 420, y: 456, w: 46, h: 24 }, { x: 1620, y: 456, w: 46, h: 24 }],
+    zones: [{ x: 860, y: 210, w: 80, h: 90, type: 'cyan' }],
+    cans: [{ x: 310, y: 440 }, { x: 780, y: 262 }, { x: 1520, y: 440 }]
+  });
+  var ch7 = mkS('chrome', '双坑', '两个深坑，各搭一次摆渡平台', 2100, {
+    solids: [{ x: 0, y: 480, w: 600, h: 60 }, { x: 900, y: 480, w: 470, h: 60 }, { x: 1690, y: 480, w: 410, h: 60 }],
+    movers: [{ x1: 600, y1: 470, x2: 860, y2: 470, w: 120, h: 14, speed: 1.55 },
+             { x1: 1370, y1: 470, x2: 1660, y2: 470, w: 120, h: 14, speed: 1.75 }],
+    spikes: [{ x: 1000, y: 456, w: 46, h: 24 }, { x: 1860, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 410, y: 440 }, { x: 1100, y: 440 }, { x: 1790, y: 440 }]
+  });
+  var ch8 = mkS('chrome', '坠影', '弹簧上高台，头顶会掉石头', 1800, {
+    solids: [{ x: 0, y: 480, w: 1800, h: 60 }, { x: 700, y: 330, w: 300, h: 18 }],
+    springs: [{ x: 640, y: 456, w: 46, h: 24, spring: true }],
+    rocks: [{ x: 1150, y: 480, t: 0 }],
+    spikes: [{ x: 320, y: 456, w: 46, h: 24 }, { x: 1520, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 460, y: 440 }, { x: 800, y: 292 }, { x: 1420, y: 440 }]
+  });
+  var ch9 = mkS('chrome', '干涉', '两道激光，看清亮灭再走', 1900, {
+    solids: [{ x: 0, y: 480, w: 1900, h: 60 }],
+    lasers: [{ x: 780, y: 380, w: 18, h: 100, period: 115, duty: 52, t: 10 },
+             { x: 1320, y: 380, w: 18, h: 100, period: 125, duty: 58, t: 40 }],
+    plates: [{ x: 680, y: 470, w: 60, h: 10, id: 'c9', target: 'dc9' }],
+    doors: [{ x: 1580, y: 260, w: 22, h: 220, id: 'dc9' }],
+    spikes: [{ x: 1020, y: 456, w: 46, h: 24 }, { x: 1720, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 360, y: 440 }, { x: 1220, y: 440 }, { x: 1660, y: 440 }]
+  });
+  var ch10 = mkS('chrome', '终章', '坑、碎石、落石、激光一起上', 2300, {
+    solids: [{ x: 0, y: 480, w: 780, h: 60 }, { x: 1080, y: 480, w: 1220, h: 60 }],
+    movers: [{ x1: 780, y1: 470, x2: 1040, y2: 470, w: 120, h: 14, speed: 1.6 }],
+    crumbles: [{ x: 1320, y: 440, w: 64, h: 12, crumble: true }],
+    rocks: [{ x: 1520, y: 480, t: 30 }],
+    lasers: [{ x: 1780, y: 380, w: 18, h: 100, period: 118, duty: 54, t: 20 }],
+    spikes: [{ x: 1160, y: 456, w: 46, h: 24 }, { x: 2020, y: 456, w: 46, h: 24 }],
+    cans: [{ x: 510, y: 440 }, { x: 1340, y: 400 }, { x: 2120, y: 440 }]
+  });
+
+  return {
+    coop: [coop1, coop2, coop3, coop4, coop5, coop6, coop7, coop8, coop9, coop10],
+    mukuro: [mk1, mk2, mk3, mk4, mk5, mk6, mk7, mk8, mk9, mk10],
+    chrome: [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10]
+  };
 }
 /* ============================================================
    状态
@@ -1338,7 +1526,7 @@ function startMode(idx) {
   if (isTouch && idx === 0) idx = 1;   // 手机端不进双人模式
   state.menuIndex = idx;
   state.modeKey = ['coop', 'mukuro', 'chrome'][idx];
-  state.levelIndex = Math.min(3, clearedCount(state.modeKey));
+  state.levelIndex = Math.min(LEVELS_PER_MODE - 1, clearedCount(state.modeKey));
   state.totalTime = 0;
   saveLastMode(idx);
   loadLevel();
@@ -1643,7 +1831,7 @@ function levelClear() {
   saveAcct();
 
   sfx('clear');
-  if (state.levelIndex >= 3) setMode('allclear');
+  if (state.levelIndex >= LEVELS_PER_MODE - 1) setMode('allclear');
   else setMode('clear');
   fillClearScreen();
   updateMenuStars();
@@ -3514,7 +3702,7 @@ function keyHint() {
 
 function updateHud() {
   if (!level) return;
-  var l = MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/4';
+  var l = MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/' + LEVELS_PER_MODE;
   var r = '罐头 ' + state.cansGot + '/3　死亡 ' + state.deaths + '/5　' + fmtTime(state.time);
   if (l !== hudCache) { hudL.textContent = l; hudCache = l; }
   if (r !== hudRCache) { hudR.textContent = r; hudRCache = r; }
@@ -3596,7 +3784,7 @@ function render() {
    界面（DOM）：菜单 / 暂停 / 过关 / 二维码
    ============================================================ */
 /* ---------- 怪物 / 木箱 / 弹幕 / 技能特效 绘制 ---------- */
-var PAR_TIME = [60, 80, 90, 110];
+var PAR_TIME = [60, 80, 90, 110, 105, 115, 120, 110, 125, 135];
 var GLYPH_Q = ['.###.', '#...#', '....#', '...#.', '..#..', '..#..', '.....'];
 
 function drawCrate(L) {
@@ -4228,7 +4416,7 @@ function fillClearScreen() {
 
   if (all) {
     info.innerHTML = '总用时 <b id="rvTotal">0:00</b>　·　' + MODE_NAME[state.modeKey] +
-      ' 四关全清　·　★ <b id="rvStar">0</b>/12';
+      ' 十关全清　·　★ <b id="rvStar">0</b>/' + (LEVELS_PER_MODE * 3);
     next.textContent = '回主菜单';
     document.getElementById('btnQuit').style.display = 'none';
     var backA = document.getElementById('btnClearBack');   // 避免出现两个「回主菜单」
@@ -4272,7 +4460,7 @@ function updateMenuStars() {
   for (i = 0; i < 3; i++) {
     b = menuScreen.querySelector('[data-mode="' + i + '"] .mb2');
     if (!b) continue;
-    b.innerHTML = MODE_SUB[keys[i]] + '<span class="prog">进度 ' + clearedCount(keys[i]) + '/4　★ ' + totalStars(keys[i]) + '/12</span>';
+    b.innerHTML = MODE_SUB[keys[i]] + '<span class="prog">进度 ' + clearedCount(keys[i]) + '/' + LEVELS_PER_MODE + '　★ ' + totalStars(keys[i]) + '/' + (LEVELS_PER_MODE * 3) + '</span>';
   }
 }
 
@@ -4734,7 +4922,7 @@ function boot() {
   setMode('menu');
 
   // 调试直达：#coop-2 / #mukuro-1 / #chrome-3（不影响正常玩法）
-  var m = /^#(coop|mukuro|chrome)([123])$/.exec(window.location.hash);
+  var m = /^#(coop|mukuro|chrome)(10|[1-9])$/.exec(window.location.hash);
   if (m && !(isTouch && m[1] === 'coop')) {
     state.modeKey = m[1];
     state.levelIndex = parseInt(m[2], 10) - 1;
