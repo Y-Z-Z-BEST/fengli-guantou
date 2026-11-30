@@ -49,6 +49,7 @@
   .mTitle{font-size:30px;font-weight:700;letter-spacing:5px;color:#ece8ff;
           text-shadow:0 0 22px rgba(138,107,255,.55);margin-bottom:8px;}
   .mSub{font-size:14px;color:#8b94a6;letter-spacing:1px;margin-bottom:20px;}
+  .modeBtn .mb2 .prog{display:block;margin-top:3px;font-size:12px;color:#9d94c6;letter-spacing:0;}
   .mList{display:flex;flex-direction:column;gap:10px;width:min(94%,430px);}
   .modeBtn{
     position:relative;display:flex;flex-direction:column;justify-content:center;
@@ -111,6 +112,7 @@
     touch-action:none;cursor:pointer;
   }
   .pbtn.small{width:70px;height:70px;font-size:19px;}
+.pbtn.big{width:96px;height:96px;font-size:26px;border-radius:48px;}
   .pbtn.on{opacity:.78;background:rgba(138,107,255,.5);}
   .pbtn.mk{opacity:.38;}
   .pbtn.on.mk{opacity:.78;background:rgba(138,107,255,.5);}
@@ -188,6 +190,7 @@
   #skillPad .skb{width:40px;height:40px;border-radius:20px;border:1px solid rgba(185,166,214,.5);
                  background:rgba(24,14,38,.55);color:#d9ccff;font-size:12px;pointer-events:auto;}
   #skillPad .skb.lock{opacity:.4;}
+  #skillPad .skb.tall{width:44px;height:96px;border-radius:22px;font-size:16px;}
   #skillPad .skb.cd{opacity:.6;}
   /* 商店 */
   .shopCard{background:rgba(12,8,20,.95);border:1px solid rgba(123,75,208,.6);border-radius:10px;
@@ -206,7 +209,21 @@
   .skinCard.lock{opacity:.5;}  /* ---- 指针自动隐藏：静止 1.4 秒后消失，一动就回来 ---- */
   html.curon, html.curon body, html.curon #wrap, html.curon #wrap *{cursor:auto;}
   html.curon #wrap button, html.curon #wrap .uBtn, html.curon #wrap .pBtn,
-  html.curon #wrap .modeBtn, html.curon #wrap .skinCard{cursor:pointer;}</style>
+  html.curon #wrap .modeBtn, html.curon #wrap .skinCard{cursor:pointer;}  #wrap button,#wrap .skinCard,#wrap .uBtn,#wrap .pBtn{border-radius:0 !important;}
+  #wrap button:active,#wrap .pBtn:active,#wrap .uBtn:active{transform:translateY(2px);filter:brightness(.85);}
+  #wrap button:focus-visible,#wrap .skinCard:focus-visible{outline:2px dashed #ff8a3d;outline-offset:2px;}
+  .uBtn.off{opacity:.55;}
+  .uBtn .soon{font-size:11px;color:#b9a6d6;margin-left:4px;}
+  .mUtils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .mUtils .uBtn{white-space:nowrap;font-size:13px;padding:8px 6px;}
+  .setRow{display:flex;align-items:center;justify-content:space-between;gap:12px;
+          padding:8px 2px;border-bottom:1px solid rgba(123,75,208,.18);color:#d6dce8;font-size:14px;text-align:left;}
+  .keyTable{font-size:12px;line-height:1.8;color:#b9a6d6;text-align:left;background:rgba(10,8,16,.5);
+            border:1px solid rgba(123,75,208,.3);padding:8px 10px;}
+  .keyTable b{color:#f2f0e6;font-weight:normal;}
+  .starRow{font-size:30px;letter-spacing:8px;color:#3a2b40;margin:6px 0 10px;text-align:center;}
+  .starRow span.on{color:#ffcc4d;text-shadow:0 0 10px rgba(255,204,77,.7);}
+</style>
 </head>
 <body>
 <div id="wrap">
@@ -268,19 +285,21 @@
       </button>
       <button class="modeBtn" data-mode="1">
         <span class="mb1">② 单人 · 六道骸</span>
-        <span class="mb2">A / D / W / S　跑骸图</span>
+        <span class="mb2">A/D 移动 · W 跳 · F 攻 · QERZXC 六道</span>
       </button>
       <button class="modeBtn" data-mode="2">
         <span class="mb1">③ 单人 · 库洛姆</span>
-        <span class="mb2">↑ ↓ ← →　跑库洛姆图</span>
+        <span class="mb2">同样 A/D · F 攻 · QERZXC 幻术 · V 岩浆柱</span>
       </button>
     </div>
     <div class="mUtils">
       <button class="uBtn" id="btnShop">凤梨商店</button>
+      <button class="uBtn off" id="btnOnline">联机 <span class="soon">建设中</span></button>
+      <button class="uBtn" id="btnSet">设置</button>
       <button class="uBtn" id="btnQr">手机扫码</button>
       <button class="uBtn" id="btnDl">下载到本地</button>
     </div>
-    <div class="mHint">↑ ↓ 选择 · 1 / 2 / 3 直接开始 · Enter 开始</div>
+    <div class="mHint">↑ ↓ 选择 · Enter 开始 · Backspace 关卡内重来 · Esc 回菜单</div>
    </div>
     <div class="mVer" id="verTag">v1.0.0</div>
   </div>
@@ -316,10 +335,37 @@
   <!-- 过关 -->
   <div id="clearScreen" class="screen">
     <div class="panelTitle" id="clearTitle">过关</div>
+    <div class="starRow" id="clearStars"><span>★</span><span>★</span><span>★</span></div>
     <div class="panelSub" id="clearInfo">—</div>
     <div class="stack">
       <button class="pBtn pri" id="btnNext">进入下一关</button>
       <button class="pBtn" id="btnClearBack">回主菜单</button>
+    </div>
+  </div>
+
+  <!-- 联机（占位，不写任何网络代码） -->
+  <div id="onlineScreen" class="screen">
+    <div class="panelTitle">联机协作</div>
+    <div class="panelSub">联机协作正在开发中。这一版只留入口，页面不发起任何网络请求。</div>
+    <div class="stack">
+      <button class="pBtn pri" id="btnOnlineBack">返回</button>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div id="settingsScreen" class="screen">
+    <div class="shopCard" style="width:min(620px,94vw);">
+      <div class="shopTitle">设置</div>
+      <div class="setRow"><span>音效</span><button class="uBtn" id="optSound">开</button></div>
+      <div class="setRow"><span>屏幕震动</span><button class="uBtn" id="optShake">开</button></div>
+      <div class="setRow"><span>色盲辅助（危险区加形状标记）</span><button class="uBtn" id="optCB">关</button></div>
+      <div class="shopSec">键位表（只读）</div>
+      <div id="keyTable" class="keyTable"></div>
+      <div class="shopSec">存档</div>
+      <div class="setRow"><span>清空进度、等级、皮肤与凤梨</span><button class="uBtn" id="btnWipe">清除存档</button></div>
+      <div class="stack" style="margin-top:12px;">
+        <button class="pBtn pri" id="btnSetBack">返回</button>
+      </div>
     </div>
   </div>
 
@@ -358,7 +404,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.2.1',
+  VERSION: 'v1.2.2',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -375,6 +421,20 @@ var wrap = document.getElementById('wrap');
 var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 var PLACEHOLDER = CONFIG.QR_URL.indexOf('example.com') >= 0;
+
+/* 设置项：音效 / 震屏 / 色盲辅助，存本地 */
+var OPT = { sound: true, shake: true, colorblind: false };
+(function loadOpt() {
+  try {
+    var o = JSON.parse(localStorage.getItem('flm_opt') || '{}');
+    if (o) {
+      if (o.sound === false) OPT.sound = false;
+      if (o.shake === false) OPT.shake = false;
+      if (o.colorblind === true) OPT.colorblind = true;
+    }
+  } catch (e) {}
+})();
+function saveOpt() { try { localStorage.setItem('flm_opt', JSON.stringify(OPT)); } catch (e) {} }
 
 var LITE = CONFIG.FORCE_LITE;
 try {
@@ -971,22 +1031,42 @@ function bindPad(btn) {
 /* ============================================================
    角色
    ============================================================ */
-var CHAR_KEYS = {
-  mukuro: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'] },
-  chrome: { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'] }
+/* 所有键位集中在这里：改一处全局生效 */
+var KEYMAP = {
+  // 单机：两个角色都用左手一套（WASD + F + QERZXC + V）
+  single: {
+    left: ['KeyA'], right: ['KeyD'], up: ['KeyW', 'Space'], down: ['KeyS'],
+    attack: ['KeyF'], lava: ['KeyV'],
+    skills: ['KeyQ', 'KeyE', 'KeyR', 'KeyZ', 'KeyX', 'KeyC']
+  },
+  // 双人：骸左手，库洛姆右手
+  coopM: {
+    left: ['KeyA'], right: ['KeyD'], up: ['KeyW', 'Space'], down: ['KeyS'],
+    attack: ['KeyF'],
+    skills: ['KeyQ', 'KeyE', 'KeyR', 'KeyZ', 'KeyX', 'KeyC']
+  },
+  coopC: {
+    left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
+    attack: ['KeyK'], lava: ['KeyL']
+  }
 };
 
-function makeChar(kind, sp) {
+function keysFor(kind, modeKey) {
+  if (modeKey === 'coop') return kind === 'chrome' ? KEYMAP.coopC : KEYMAP.coopM;
+  return KEYMAP.single;
+}
+
+function makeChar(kind, sp, modeKey) {
   return {
     kind: kind, x: sp.x, y: sp.y, vx: 0, vy: 0, facing: 1,
     onGround: false, onLadder: false, coyote: 0, jumpBuf: 0, jumping: false,
-    ride: null, alive: true, deadTimer: 0, bob: 0, keys: CHAR_KEYS[kind]
+    ride: null, alive: true, deadTimer: 0, bob: 0, keys: keysFor(kind, modeKey || 'mukuro')
   };
 }
 function createChars(modeKey, L) {
   var list = [];
-  if (modeKey === 'coop' || modeKey === 'mukuro') list.push(makeChar('mukuro', L.spawn.mukuro));
-  if (modeKey === 'coop' || modeKey === 'chrome') list.push(makeChar('chrome', L.spawn.chrome));
+  if (modeKey === 'coop' || modeKey === 'mukuro') list.push(makeChar('mukuro', L.spawn.mukuro, modeKey));
+  if (modeKey === 'coop' || modeKey === 'chrome') list.push(makeChar('chrome', L.spawn.chrome, modeKey));
   return list;
 }
 
@@ -1069,6 +1149,9 @@ function stepChar(c, L) {
   if (c.jumpBuf > 0 && !c.onLadder && (c.onGround || c.coyote > 0)) {
     c.vy = JUMP_V; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.jumping = true;
     spawnDust(c, 4); sfx('jump');
+  }
+  if (c.jumpBuf > 0 && c.onLadder && c.onGround === false) {   // 梯子上按跳：脱手跳开
+    c.onLadder = false; c.vy = JUMP_V * 0.8; c.jumpBuf = 0; c.jumping = true; sfx('jump');
   }
   if (c.jumpBuf > 0) c.jumpBuf--;
 
@@ -1165,6 +1248,9 @@ function loadLevel() {
   initMonsters(level);
   level.crate = null;
   spawnCrate(level);
+  level.cps = autoCheckpoints(level);
+  state.cp = null;
+  state.tipLad = 0; state.tipPlate = 0; state.tipCrate = 0; state.tipZone = 0;
 
   chars = createChars(state.modeKey, level);
   for (i = 0; i < chars.length; i++) {
@@ -1182,7 +1268,7 @@ function loadLevel() {
   state.cansGot = 0;
   shakeT = 0;
   state.time = 0;
-  state.toast = 200;
+  state.toast = 300;
   updateCamera(true);
   buildPads();
   buildSkillPad();
@@ -1193,7 +1279,7 @@ function startMode(idx) {
   if (isTouch && idx === 0) idx = 1;   // 手机端不进双人模式
   state.menuIndex = idx;
   state.modeKey = ['coop', 'mukuro', 'chrome'][idx];
-  state.levelIndex = 0;
+  state.levelIndex = Math.min(3, clearedCount(state.modeKey));
   state.totalTime = 0;
   saveLastMode(idx);
   loadLevel();
@@ -1208,6 +1294,110 @@ function toMenu() {
   particles.length = 0;
   state.camX = 0;
   highlightMenu();
+}
+
+/* ============================================================
+   检查点（灯柱）：踩到点亮，死了回最近点亮的那根
+   ============================================================ */
+function autoCheckpoints(L) {
+  var xs = [0.22, 0.52, 0.84], out = [], k, i, s, want, pick = null, bd, d;
+  for (k = 0; k < xs.length; k++) {
+    want = L.w * xs[k]; pick = null; bd = 1e9;
+    for (i = 0; i < L.solids.length; i++) {
+      s = L.solids[i];
+      if (s.w < 120 || s.y < 150 || s.y > 500) continue;
+      if (want >= s.x + 14 && want <= s.x + s.w - 14) {         // 平台正好盖住这个位置
+        d = 0;
+      } else d = Math.abs((s.x + s.w / 2) - want);
+      if (d < bd) { bd = d; pick = { x: (d === 0 ? want : s.x + s.w / 2), y: s.y }; }
+    }
+    if (!pick) continue;
+    if (out.length && Math.abs(pick.x - out[out.length - 1].x) < 160) continue;
+    out.push({ x: pick.x, y: pick.y, lit: false });
+  }
+  return out;
+}
+
+function checkTips(L) {
+  if (isTouch && state.toast > 200) return;
+  var c = chars[0], i, z;
+  if (!c || !c.alive) return;
+  if (!state.tipLad && ladderAt(c, L)) { state.tipLad = 1; toast('W 上 / S 下　爬梯子', 1600); return; }
+  if (!state.tipPlate && L.plates.length) {
+    for (i = 0; i < L.plates.length; i++) {
+      if (Math.abs((c.x + CH_W / 2) - (L.plates[i].x + L.plates[i].w / 2)) < 70) { state.tipPlate = 1; toast('踩上去，门会开', 1600); return; }
+    }
+  }
+  if (!state.tipCrate && L.crate && !L.crate.broken && Math.abs((c.x + CH_W / 2) - (L.crate.x + 12)) < 80) {
+    state.tipCrate = 1; toast('Lv.10 后可以用三叉戟敲开', 1800); return;
+  }
+  if (!state.tipZone && L.zones.length) {
+    for (i = 0; i < L.zones.length; i++) {
+      z = L.zones[i];
+      if (Math.abs((c.x + CH_W / 2) - (z.x + z.w / 2)) < 90 && Math.abs((c.y + CH_H / 2) - (z.y + z.h / 2)) < 120) {
+        state.tipZone = 1; toast('这一区只有另一个角色能过', 1800); return;
+      }
+    }
+  }
+}
+
+function checkCheckpoints(L) {
+  if (!L.cps || !L.cps.length) return;
+  for (var i = 0; i < L.cps.length; i++) {
+    var cp = L.cps[i];
+    if (cp.lit) continue;
+    for (var j = 0; j < chars.length; j++) {
+      var c = chars[j];
+      if (!c.alive) continue;
+      if (Math.abs((c.x + CH_W / 2) - cp.x) < 20 && Math.abs((c.y + CH_H) - cp.y) < 30) {
+        cp.lit = true;
+        state.cp = cp;
+        sfx('plate');
+        spawnBurst(cp.x, cp.y - 20, '255,204,77', 10);
+        toast('检查点已点亮', 1200);
+        break;
+      }
+    }
+  }
+}
+
+function drawSpreadArrows(cam) {
+  if (state.modeKey !== 'coop' || chars.length < 2) return;
+  var a = chars[0], b = chars[1];
+  if (!a || !b || !a.alive || !b.alive) return;
+  var ax = a.x + CH_W / 2 - cam, bx = b.x + CH_W / 2 - cam;
+  var gap = Math.abs(ax - bx);
+  if (gap < VW * 0.55) return;
+  var edgeR = bx > ax, col = edgeR ? '#3fd0ff' : '#a07cff';
+  var ex = edgeR ? VW - 18 : 18, ey = 270, d = edgeR ? 1 : -1;
+  ctx.fillStyle = 'rgba(10,8,16,0.7)';
+  ctx.fillRect(ex - 12, ey - 9, 24, 18);
+  ctx.fillStyle = col;
+  for (var k = 0; k < 6; k++) ctx.fillRect(ex - 3 * d + k * d * 1.5, ey - 6 + k * 2, 2, 2);
+  ctx.fillStyle = col;
+  ctx.fillRect(ex + 6 * d, ey - 2, 4 * d, 4);
+  ctx.fillStyle = 'rgba(242,240,230,0.8)';
+  ctx.font = '9px "Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(Math.round(gap) + 'px', ex, ey + 22);
+  ctx.textAlign = 'left';
+}
+
+function drawCheckpoints(L) {
+  if (!L.cps) return;
+  for (var i = 0; i < L.cps.length; i++) {
+    var cp = L.cps[i];
+    var x = Math.round(cp.x), y = Math.round(cp.y);
+    ctx.fillStyle = '#241b2c'; ctx.fillRect(x - 2, y - 38, 4, 38);
+    ctx.fillStyle = '#3a2b40'; ctx.fillRect(x - 5, y - 2, 10, 3);
+    ctx.fillStyle = cp.lit ? '#a8801f' : '#3a3038'; ctx.fillRect(x - 7, y - 48, 14, 12);
+    ctx.fillStyle = cp.lit ? '#ffeab0' : '#6a5a52'; ctx.fillRect(x - 4, y - 45, 8, 6);
+    if (cp.lit) {
+      ctx.globalAlpha = 0.30 + 0.16 * (Math.sin(frameT / 18) + 1) / 2;
+      ctx.fillStyle = '#ffcc4d'; ctx.fillRect(x - 11, y - 54, 22, 24);
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 
 /* ============================================================
@@ -1367,6 +1557,12 @@ function levelClear() {
   state.clearExp = expGet;
   ACCT.cleared[ckey] = (ACCT.cleared[ckey] || 0) + 1;
   if (fresh) ACCT.distinctClears = (ACCT.distinctClears || 0) + 1;
+  var prevBest = ACCT.best[ckey];
+  ACCT.best[ckey] = {
+    stars: Math.max(starsFor(), prevBest ? prevBest.stars : 0),
+    time: Math.min(Math.round(state.time * 10) / 10, prevBest ? prevBest.time : 9999),
+    deaths: Math.min(state.deaths, prevBest ? prevBest.deaths : 99)
+  };
   refreshSkillUnlock();
   addExp(expGet);
   saveAcct();
@@ -1404,7 +1600,7 @@ function beep(freq, dur, type, vol, delay) {
   } catch (e) {}
 }
 function sfx(name) {
-  if (!AC) return;
+  if (!AC || !OPT.sound) return;
   if (name === 'jump') { beep(520, 0.08, 'square', 0.05); beep(880, 0.05, 'square', 0.03, 0.05); }
   else if (name === 'plate') beep(220, 0.09, 'square', 0.05);
   else if (name === 'door') { beep(330, 0.16, 'square', 0.05); beep(495, 0.2, 'square', 0.04, 0.09); }
@@ -1414,7 +1610,7 @@ function sfx(name) {
 }
 
 var shakeT = 0, shakeMag = 0;
-function shake(n, mag) { shakeT = n; shakeMag = mag || 3; }
+function shake(n, mag) { if (!OPT.shake) return; shakeT = n; shakeMag = mag || 3; }
 
 /* 通用粒子爆散 */
 function spawnBurst(x, y, rgb, n) {
@@ -1496,7 +1692,7 @@ function starText(n) { return n >= 3 ? '★★★' : (n === 2 ? '★★☆' : '�
 /* ============================================================
    账号存档：等级 / 经验 / 凤梨 / 皮肤 / 武器 / 技能解锁
    ============================================================ */
-var ACCT_KEY = 'flm_acct';
+var ACCT_KEY = 'pineappleSave';
 var ACCT = {
   level: 1,
   exp: 0,
@@ -1506,25 +1702,63 @@ var ACCT = {
   tridentLevel: 0,     // 0=未升级，1/2/3
   skillsUnlocked: 0,   // 已解锁几道（按 1→6 顺序）
   cleared: {},         // 'coop_0' -> 通关次数
-  distinctClears: 0    // 通关过的不同关卡数
+  distinctClears: 0,   // 通关过的不同关卡数
+  best: {},            // 关卡id -> {time, stars, deaths}
+  lastMode: 0
 };
 
 (function loadAcct() {
+  var raw = null, legacy = null, k, o;
+  try { raw = localStorage.getItem(ACCT_KEY); } catch (e) {}
+  try { legacy = localStorage.getItem('flm_acct'); } catch (e) {}
   try {
-    var raw = localStorage.getItem(ACCT_KEY);
-    if (!raw) return;
-    var o = JSON.parse(raw), k;
-    for (k in ACCT) {
-      if (o[k] !== undefined && o[k] !== null) ACCT[k] = o[k];
+    o = JSON.parse(raw || legacy || 'null');
+    if (o && typeof o === 'object') {
+      for (k in ACCT) if (o[k] !== undefined && o[k] !== null) ACCT[k] = o[k];
     }
     if (!(ACCT.ownedSkins instanceof Array)) ACCT.ownedSkins = [0];
     if (typeof ACCT.cleared !== 'object' || !ACCT.cleared) ACCT.cleared = {};
+    if (typeof ACCT.best !== 'object' || !ACCT.best) ACCT.best = {};
     if (ACCT.level < 1) ACCT.level = 1;
+    // 旧星级表（flm_prog）并进 best
+    var prog = localStorage.getItem('flm_prog');
+    if (prog) {
+      var p = JSON.parse(prog) || {}, mk = '', arr;
+      for (mk in p) {
+        arr = p[mk]; if (!(arr instanceof Array)) continue;
+        for (k = 0; k < arr.length; k++) {
+          if (!arr[k]) continue;
+          ACCT.best[mk + '_' + k] = { stars: arr[k][0], time: arr[k][1], deaths: 10 };
+          if (!ACCT.cleared[mk + '_' + k]) ACCT.cleared[mk + '_' + k] = 1;   // 老星级当作已通关
+        }
+      }
+    }
+    // 旧“上次模式”
+    if (!ACCT.lastMode) {
+      var lm = parseInt(localStorage.getItem('flm_last_mode') || '0', 10) || 0;
+      ACCT.lastMode = lm;
+    }
   } catch (e) { /* 读写失败静默跳过 */ }
 })();
 
 function saveAcct() {
-  try { localStorage.setItem(ACCT_KEY, JSON.stringify(ACCT)); } catch (e) {}
+  try {
+    ACCT.version = CONFIG.VERSION;
+    ACCT.clearedLevels = [];
+    var k;
+    for (k in ACCT.cleared) if (ACCT.cleared[k] > 0) ACCT.clearedLevels.push(k);
+    localStorage.setItem(ACCT_KEY, JSON.stringify(ACCT));
+  } catch (e) {}
+}
+
+/* 通关进度：每套图各自线性解锁，通了第 n 关才开 n+1 */
+function clearedCount(modeKey) {
+  var n = 0, i;
+  for (i = 0; i < 4; i++) if (ACCT.cleared[modeKey + '_' + i] > 0) n++;
+  return n;
+}
+function levelUnlocked(modeKey, idx) {
+  return idx <= clearedCount(modeKey);
 }
 
 function expNeed(lv) { return 100 + 40 * (lv - 1); }   // 1→2 需要 100，之后每级 +40
@@ -2135,10 +2369,14 @@ function updateCamera(instant) {
     max = Math.max(max, chars[i].x + CH_W);
   }
   if (min > max) { min = 100; max = 200; }
-  var target = (min + max) / 2 - VW / 2;
+  var mid = (min + max) / 2;
+  var dz = (state.modeKey === 'coop') ? 60 : 40;         // 死区半宽：双人 120 / 单人 80
+  var viewMid = state.camX + VW / 2;
+  var target = mid - VW / 2;
+  if (!instant && Math.abs(mid - viewMid) < dz) target = state.camX;   // 死区内不动，防抖
   target = clamp(target, 0, Math.max(0, level.w - VW));
   if (instant) state.camX = target;
-  else state.camX += (target - state.camX) * 0.12;
+  else state.camX += (target - state.camX) * 0.15;
 }
 
 /* ============================================================
@@ -2160,7 +2398,9 @@ function tick() {
       c.deadTimer--;
       if (c.deadTimer <= 0) {
         if (state.deaths >= 5) { retryLevel(); return; }
-        c.x = level.spawn[c.kind].x; c.y = level.spawn[c.kind].y;
+        var cp0 = state.cp, sp0 = level.spawn[c.kind];
+        c.x = cp0 ? cp0.x - CH_W / 2 : sp0.x;
+        c.y = cp0 ? cp0.y - CH_H - 12 : sp0.y;
         c.vx = 0; c.vy = 0; c.alive = true; c.deadTimer = 0;
         c.onGround = false; c.onLadder = false;
         c.coyote = 0; c.jumpBuf = 0; c.ride = null; c.facing = 1;
@@ -2168,6 +2408,8 @@ function tick() {
         c.atk = null;
       }
     }
+    checkCheckpoints(level);
+    checkTips(level);
     checkHazards(level);
     checkPlates(level);
     checkCans(level);
@@ -3010,15 +3252,15 @@ var hudCache = '', hudRCache = '', tipCache = '';
 
 function keyHint() {
   if (isTouch) return '';
-  if (state.modeKey === 'coop') return '骸 A/D 移动 · W 跳 · S 下梯　　库洛姆 ←/→ · ↑ 跳 · ↓ 下梯　　R 重来 · Esc 菜单';
-  if (state.modeKey === 'mukuro') return 'A/D 移动 · W 跳/上梯 · S 下梯 · R 重来 · Esc 菜单';
-  return '←/→ 移动 · ↑ 跳/上梯 · ↓ 下梯 · R 重来 · Esc 菜单';
+  if (state.modeKey === 'coop') return '骸 A/D · W 跳 · S 下梯 · F 攻 · QERZXC 六道　｜　库洛姆 ←/→ · ↑ ↓ · K 攻 · L 柱　｜　Backspace 重来 · Esc 菜单';
+  if (state.modeKey === 'mukuro') return 'A/D 移动 · W 跳/上梯 · S 下梯 · F 攻 · QERZXC 六道 · Backspace 重来';
+  return 'A/D 移动 · W 跳/上梯 · S 下梯 · F 攻 · QERZXC 结界 · V 岩浆柱 · Backspace 重来';
 }
 
 function updateHud() {
   if (!level) return;
-  var l = MODE_NAME[state.modeKey] + ' · ' + level.name;
-  var r = '罐头 ' + state.cansGot + '/3　死亡 ' + state.deaths + '/5　' + fmtTime(state.time);
+  var l = MODE_NAME[state.modeKey] + ' · ' + level.name + '　' + (state.levelIndex + 1) + '/4';
+  var r = '凤梨 ' + ACCT.pineapple + '　罐头 ' + state.cansGot + '/3　死亡 ' + state.deaths + '/5　' + fmtTime(state.time);
   if (l !== hudCache) { hudL.textContent = l; hudCache = l; }
   if (r !== hudRCache) { hudR.textContent = r; hudRCache = r; }
 
@@ -3057,6 +3299,7 @@ function render() {
   drawZones(level);
   drawSolids(level);
   drawOneways(level);
+  drawCheckpoints(level);
   drawLadders(level);
   drawMovers(level);
   drawSpikes(level);
@@ -3074,6 +3317,8 @@ function render() {
   drawParticles();
   drawSeeOverlay(level);
   ctx.restore();
+
+  drawSpreadArrows(cam);
 
   if (state.whiteFlash > 0) {
     ctx.fillStyle = 'rgba(255,255,255,' + (state.whiteFlash / 4 * 0.55).toFixed(2) + ')';
@@ -3465,8 +3710,9 @@ function buildSkillPad() {
   if (!pad) return;
   pad.innerHTML = '';
   if (!isTouch) { pad.className = ''; return; }
+  if (state.modeKey === 'coop') { pad.className = ''; return; }   // 双人：技能键隐藏
   pad.className = 'show';
-  var hasM = true;                      // 两人都走六道 1–6
+  var hasM = state.modeKey !== 'chrome';   // 单人：骸走六道，库洛姆只有岩浆柱
   var hasC = state.modeKey !== 'mukuro'; // 有库洛姆就给一根岩浆柱
   var k, b, lb;
   if (hasM) {
@@ -3478,9 +3724,10 @@ function buildSkillPad() {
       pad.appendChild(b);
     }
   }
+  var onlyLava = (state.modeKey === 'chrome');
   if (hasC) {
     lb = document.createElement('button');
-    lb.className = 'skb';
+    lb.className = 'skb' + (onlyLava ? ' tall' : '');
     lb.textContent = '柱';
     lb.setAttribute('data-skill', 'c6');
     pad.appendChild(lb);
@@ -3518,6 +3765,8 @@ function refreshSkillPadState() {
 var menuScreen = document.getElementById('menuScreen');
 var pauseScreen = document.getElementById('pauseScreen');
 var clearScreen = document.getElementById('clearScreen');
+var setScreen = document.getElementById('settingsScreen');
+var onlineScreen = document.getElementById('onlineScreen');
 var playLayer = document.getElementById('playLayer');
 var padL = document.getElementById('padL');
 var padR = document.getElementById('padR');
@@ -3535,6 +3784,8 @@ function setMode(m) {
   if (m === 'pause') addClass(pauseScreen, 'show'); else removeClass(pauseScreen, 'show');
   if (m === 'clear' || m === 'allclear') addClass(clearScreen, 'show'); else removeClass(clearScreen, 'show');
   if (shopEl && !shopOpen) removeClass(shopEl, 'show');
+  if (setScreen) { if (m === 'settings') addClass(setScreen, 'show'); else removeClass(setScreen, 'show'); }
+  if (onlineScreen) { if (m === 'online') addClass(onlineScreen, 'show'); else removeClass(onlineScreen, 'show'); }
 
   // 暂停键只在游玩时出现
   var pb = document.getElementById('pauseBtn');
@@ -3619,14 +3870,14 @@ function buildPads() {
     return;
   }
 
-  // 单人：左下 ← →，右下大「跳」
-  var map = state.modeKey === 'mukuro' ? MAP_M : MAP_C;
-  rowL.appendChild(mkBtn(map.left, '←', ''));
-  rowL.appendChild(mkBtn(map.right, '→', ''));
-  rowR.appendChild(mkBtn(map.up, '跳', ''));
+  // 单人：左下 ← →，右下「跳」+「攻」（单机统一 WASD，触屏也统一发 KeyA/KeyD/KeyW）
+  rowL.appendChild(mkBtn('KeyA', '←', ''));
+  rowL.appendChild(mkBtn('KeyD', '→', ''));
+  rowR.appendChild(mkBtn('KeyW', '跳', 'big'));
+  rowR.appendChild(mkBtn('KeyF', '攻', 'mk'));
 
-  ladL.appendChild(mkLadderBtn('up', map.up, map.down));
-  ladL.appendChild(mkLadderBtn('down', map.up, map.down));
+  ladL.appendChild(mkLadderBtn('up', 'KeyW', 'KeyS'));
+  ladL.appendChild(mkLadderBtn('down', 'KeyW', 'KeyS'));
 
   padL.style.display = 'flex';
   padR.style.display = 'flex';
@@ -3661,6 +3912,23 @@ function toast(msg, ms) {
 }
 
 /* 过关页文字 */
+function fillClearStars(n) {
+  var wrap = document.getElementById('clearStars');
+  if (!wrap) return;
+  var spans = wrap.getElementsByTagName('span'), i;
+  for (i = 0; i < spans.length; i++) removeClass(spans[i], 'on');
+  var k = 0;
+  function step() {
+    if (k >= n) return;
+    addClass(spans[k], 'on');
+    sfx('star');
+    k++;
+    setTimeout(step, 300);
+  }
+  if (n <= 0) return;
+  setTimeout(step, 260);
+}
+
 function fillClearScreen() {
   var t = document.getElementById('clearTitle');
   var info = document.getElementById('clearInfo');
@@ -3679,21 +3947,55 @@ function fillClearScreen() {
       '　·　现为 Lv.' + ACCT.level;
     next.textContent = '进入下一关';
   }
+  fillClearStars(all ? 3 : lastStars);
 }
 
 /* 菜单上显示已得星数 */
 var MODE_SUB = {
-  coop: '骸 + 库洛姆同屏 · 各一套键 · 双人图',
-  mukuro: 'A / D / W / S　跑骸图',
-  chrome: '↑ ↓ ← →　跑库洛姆图'
+  coop: '骸 + 库洛姆同屏 · 左左手右右手',
+  mukuro: 'A/D · W 跳 · F 攻 · QERZXC 六道',
+  chrome: '同样 A/D · F 攻 · QERZXC 幻术 · V 柱'
 };
 function updateMenuStars() {
   var keys = ['coop', 'mukuro', 'chrome'], i, b;
   for (i = 0; i < 3; i++) {
     b = menuScreen.querySelector('[data-mode="' + i + '"] .mb2');
     if (!b) continue;
-    b.textContent = MODE_SUB[keys[i]] + '　★ ' + totalStars(keys[i]) + '/12';
+    b.innerHTML = MODE_SUB[keys[i]] + '<span class="prog">进度 ' + clearedCount(keys[i]) + '/4　★ ' + totalStars(keys[i]) + '/12</span>';
   }
+}
+
+/* ================= 设置 / 联机 ================= */
+function fillSettings() {
+  var b1 = document.getElementById('optSound'), b2 = document.getElementById('optShake'), b3 = document.getElementById('optCB');
+  if (b1) b1.textContent = OPT.sound ? '开' : '关';
+  if (b2) b2.textContent = OPT.shake ? '开' : '关';
+  if (b3) b3.textContent = OPT.colorblind ? '开' : '关';
+  var kt = document.getElementById('keyTable');
+  if (kt && !kt.getAttribute('data-built')) {
+    kt.setAttribute('data-built', '1');
+    kt.innerHTML =
+      '<b>移动</b>　单人 A / D　双人：骸 A / D，库洛姆 ← / →<br>' +
+      '<b>跳</b>　单人 W 或空格　双人：骸 W / 空格，库洛姆 ↑<br>' +
+      '<b>下梯</b>　单人 S　双人：骸 S，库洛姆 ↓<br>' +
+      '<b>普攻（Lv.10）</b>　单人 F　双人：骸 F，库洛姆 K<br>' +
+      '<b>六道 / 幻术</b>　Q E R Z X C（双人只给骸）<br>' +
+      '<b>岩浆柱</b>　单人 V　双人 L<br>' +
+      '<b>重来本关</b>　Backspace　<b>回主菜单</b>　Esc　<b>暂停</b>　P';
+  }
+}
+
+function openSettings() { fillSettings(); setMode('settings'); }
+
+function wipeSave() {
+  try {
+    localStorage.removeItem('pineappleSave');
+    localStorage.removeItem('flm_acct');
+    localStorage.removeItem('flm_prog');
+    localStorage.removeItem('flm_last_mode');
+    localStorage.removeItem('flm_opt');
+  } catch (e) {}
+  location.reload();
 }
 
 /* 暂停信息 */
@@ -3722,6 +4024,21 @@ document.getElementById('btnRetry').addEventListener('click', function () { retr
 document.getElementById('btnQuit').addEventListener('click', function () { toMenu(); });
 document.getElementById('btnClearBack').addEventListener('click', function () { toMenu(); });
 document.getElementById('btnShop').addEventListener('click', function () { openShop('menu'); });
+document.getElementById('btnOnline').addEventListener('click', function () { setMode('online'); });
+document.getElementById('btnOnlineBack').addEventListener('click', function () { toMenu(); });
+document.getElementById('btnSet').addEventListener('click', function () { openSettings(); });
+document.getElementById('btnSetBack').addEventListener('click', function () { fillSettings(); toMenu(); });
+document.getElementById('optSound').addEventListener('click', function () { OPT.sound = !OPT.sound; saveOpt(); fillSettings(); if (OPT.sound) { audioInit(); sfx('plate'); } });
+document.getElementById('optShake').addEventListener('click', function () { OPT.shake = !OPT.shake; saveOpt(); fillSettings(); });
+document.getElementById('optCB').addEventListener('click', function () { OPT.colorblind = !OPT.colorblind; saveOpt(); fillSettings(); });
+document.getElementById('btnWipe').addEventListener('click', function () {
+  var b = this;
+  if (b.getAttribute('data-armed') !== '1') {
+    b.setAttribute('data-armed', '1');
+    b.textContent = '再点一次确认清档';
+    b.style.color = '#e83b3b';
+  } else wipeSave();
+});
 document.getElementById('btnShop2').addEventListener('click', function () { openShop('pause'); });
 document.getElementById('shopBack').addEventListener('click', function () { closeShop(); });
 document.getElementById('btnNext').addEventListener('click', function () {
@@ -3870,6 +4187,10 @@ function onPress(code) {
     if (code === 'Enter' || code === 'Space') { startMode(state.menuIndex); return; }
     return;
   }
+  if (state.mode === 'settings' || state.mode === 'online') {
+    if (code === 'Escape' || code === 'Enter' || code === 'Space') toMenu();
+    return;
+  }
   if (state.mode === 'clear' || state.mode === 'allclear') {
     if (code === 'Enter' || code === 'Space') {
       if (state.mode === 'allclear') { toMenu(); return; }
@@ -3883,10 +4204,37 @@ function onPress(code) {
     return;
   }
   if (state.mode === 'play') {
-    if (code === 'KeyR') { retryLevel(); return; }
+    if (state.whiteFlash > 0 && state.mode === 'play') { /* 死亡白闪期间不吃技能键 */ }
+    if (code === 'Backspace') { retryLevel(); return; }
     if (code === 'Escape') { toMenu(); return; }
     if (code === 'KeyP') { pauseGame(); return; }
-    if (code === 'KeyJ' || code === 'KeyK') { var mc0 = hudChar(); if (mc0) tryAttack(mc0); return; }
+    // 普攻：F（双人时骸）；双人库洛姆用 K
+    if (code === 'KeyF' || code === 'KeyK') {
+      var who = null, i0;
+      if (state.modeKey === 'coop') {
+        for (i0 = 0; i0 < chars.length; i0++) if (chars[i0].kind === (code === 'KeyF' ? 'mukuro' : 'chrome')) who = chars[i0];
+      } else who = chars[0];
+      if (who) tryAttack(who);
+      return;
+    }
+    // 岩浆柱：单人 V，双人 L
+    if (code === 'KeyV' || code === 'KeyL') {
+      var lc = null, i1;
+      for (i1 = 0; i1 < chars.length; i1++) if (chars[i1].kind === 'chrome') lc = chars[i1];
+      if (lc) castLava(lc);
+      return;
+    }
+    // 六道 / 幻术：Q E R Z X C（单人=当前角色，双人=骸）
+    var sk = KEYMAP.single.skills.indexOf(code);
+    if (sk >= 0) {
+      var sc = null, i2;
+      if (state.modeKey === 'coop') {
+        for (i2 = 0; i2 < chars.length; i2++) if (chars[i2].kind === 'mukuro') sc = chars[i2];
+      } else sc = chars[0];
+      if (sc) castSkill(sc, sk);
+      return;
+    }
+    // 兼容旧数字键（调试/触屏老习惯）
     if (code.indexOf('Digit') === 0) {
       var dg = parseInt(code.charAt(5), 10);
       if (dg >= 1 && dg <= 6) { castSkill(hudChar(), dg - 1); return; }
@@ -4020,6 +4368,7 @@ window.__FM = {
   get bullets() { return bullets; },
   get acct() { return ACCT; },
   get parts() { return particles; },
+  get opt() { return OPT; },
   genCrate: function () { spawnCrate(level); return level.crate; },
   drop: function (kind) { if (level && level.crate) crateDrop(level.crate); },
   start: function (i) { startMode(i); },
@@ -4033,6 +4382,7 @@ window.__FM = {
     if (state.mode === 'pause') resumeGame();
   }
 };
+window.__game = window.__FM;   // 调试别名
 
 /* ============================================================
    启动
@@ -4102,6 +4452,25 @@ boot();
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
