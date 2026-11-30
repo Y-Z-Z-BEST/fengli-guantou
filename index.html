@@ -405,7 +405,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.2.3',
+  VERSION: 'v1.2.4',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -3959,6 +3959,10 @@ var MODE_SUB = {
 };
 function updateMenuStars() {
   var keys = ['coop', 'mukuro', 'chrome'], i, b;
+  if (isTouch) {                       // 手机只有单机，双人卡片直接藏起来
+    var co = menuScreen.querySelector('[data-mode="0"]');
+    if (co) { co.style.display = 'none'; removeClass(co, 'sel'); }
+  }
   for (i = 0; i < 3; i++) {
     b = menuScreen.querySelector('[data-mode="' + i + '"] .mb2');
     if (!b) continue;
@@ -4453,6 +4457,9 @@ boot();
 </script>
 </body>
 </html>
+
+
+
 
 
 
