@@ -437,7 +437,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.6.0',
+  VERSION: 'v1.6.1',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -4322,14 +4322,23 @@ function mkStick(codes) {
   var lbl2 = document.createElement('span'); lbl2.className = 'dirTxt r'; lbl2.textContent = '▶';
   el.appendChild(lbl1); el.appendChild(lbl2);
 
-  var pid = null, cx = 0, cy = 0, R = 34, TH = 10;
+  var pid = null, cx = 0, cy = 0, R = 34, TH = 5;
 
-  function apply(dx, dy) {
+  /* 手机竖屏时整块 wrap 被 rotate(90deg)，视口位移要转回元素本地坐标 */
+  function toLocal(vx, vy) {
+    var t = wrap.style.transform || '';
+    if (t.indexOf('rotate') >= 0) return { x: vy, y: -vx };   // 顺时针 90°：本地X=视口Y，本地Y=-视口X
+    return { x: vx, y: vy };
+  }
+
+  function applyAt(clientX, clientY) {
+    var p = toLocal(clientX - cx, clientY - cy);
+    var dx = p.x, dy = p.y;
     var d = Math.sqrt(dx * dx + dy * dy);
     if (d > R) { dx = dx / d * R; dy = dy / d * R; }
     knob.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
     releaseKey(codes.left); releaseKey(codes.right);
-    if (dx < -TH) pressKey(codes.left);
+    if (dx < -TH) pressKey(codes.left);        // 只看水平分量，上下不用管
     else if (dx > TH) pressKey(codes.right);
   }
   function reset() {
@@ -4345,12 +4354,12 @@ function mkStick(codes) {
     var r = el.getBoundingClientRect();
     cx = r.left + r.width / 2; cy = r.top + r.height / 2;
     try { el.setPointerCapture(pid); } catch (err) {}
-    apply(e.clientX - cx, e.clientY - cy);
+    applyAt(e.clientX, e.clientY);
     e.preventDefault();
   });
   el.addEventListener('pointermove', function (e) {
     if (pid === null || e.pointerId !== pid) return;
-    apply(e.clientX - cx, e.clientY - cy);
+    applyAt(e.clientX, e.clientY);
     e.preventDefault();
   });
   function end(e) { if (pid !== null && e.pointerId === pid) reset(); }
