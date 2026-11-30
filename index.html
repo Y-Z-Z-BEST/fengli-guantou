@@ -118,6 +118,19 @@
   .pbtn.on.mk{opacity:.78;background:rgba(138,107,255,.5);}
   .pbtn.cy{opacity:.38;}
   .pbtn.on.cy{opacity:.78;background:rgba(63,208,255,.42);border-color:rgba(63,208,255,.8);}
+  /* 虚拟摇杆（触屏移动，替代左下 ← → 按钮） */
+  .stick{position:relative;width:116px;height:116px;border-radius:58px;
+         border:2px solid rgba(200,210,230,.35);background:rgba(10,10,20,.42);
+         pointer-events:auto;touch-action:none;opacity:.55;
+         transition:opacity .1s,border-color .1s;flex:0 0 auto;}
+  .stick.on{opacity:.85;border-color:rgba(160,140,255,.85);}
+  .stick .knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;
+               border-radius:25px;background:rgba(160,140,255,.55);
+               border:1px solid rgba(220,210,255,.75);pointer-events:none;}
+  .stick .dirTxt{position:absolute;top:50%;transform:translateY(-50%);
+                 font-size:13px;color:rgba(210,220,240,.5);pointer-events:none;}
+  .stick .dirTxt.l{left:9px;}
+  .stick .dirTxt.r{right:9px;}
   .pbtn.mk{border-color:rgba(138,107,255,.55);}
   .pbtn.cy{border-color:rgba(63,208,255,.55);}
 
@@ -170,7 +183,7 @@
   #hud2{position:absolute;left:14px;bottom:44px;z-index:22;display:flex;align-items:center;gap:9px;
         font-size:12px;color:#cfd6e6;pointer-events:none;text-shadow:0 1px 0 #000;
         background:rgba(8,4,14,.5);padding:3px 10px 3px 6px;border-radius:4px;}
-  body.touch #hud2{bottom:calc(112px + env(safe-area-inset-bottom));}
+  body.touch #hud2{bottom:calc(140px + env(safe-area-inset-bottom));}
   #hud2 .lvTag{color:#ffcc4d;font-weight:700;letter-spacing:.5px;}
   #hudLvBox .lvTag{color:#ffcc4d;font-weight:700;letter-spacing:.5px;}
   .bar{display:inline-block;width:76px;height:6px;border:1px solid rgba(185,166,214,.5);
@@ -424,7 +437,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.5.1',
+  VERSION: 'v1.6.0',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -828,7 +841,7 @@ function buildLevels() {
     goals: [{ x: 1630, y: 380, w: 34, h: 100, owner: 'mukuro' }]
   };
   var mk4 = {
-    name: '黑曜', w: 1950, tip: '雾影在走廊里来回巡逻，等它走远再冲过去',
+    name: '黑曜', w: 1950, tip: '落石看地上的影子躲，雾影走得慢，等它转身再过去',
     spawn: { mukuro: { x: 110, y: 450 } },
     solids: [{ x: 0, y: 480, w: 1950, h: 60 }],
     oneways: [{ x: 1580, y: 372, w: 130, h: 8 }],
@@ -836,7 +849,7 @@ function buildLevels() {
     spikes: [{ x: 1740, y: 456, w: 46, h: 24 }],
     zones: [{ x: 1480, y: 380, w: 70, h: 100, type: 'purple' }],
     plates: [], doors: [], movers: [],
-    wraiths: [{ x1: 1000, x2: 1400, y: 340, w: 48, h: 140, speed: 2.2 }],
+    wraiths: [{ x1: 1040, x2: 1340, y: 340, w: 48, h: 140, speed: 1.5 }],
     cans: [{ x: 700, y: 440 }, { x: 1640, y: 332 }, { x: 1860, y: 440 }],
     goals: [{ x: 1900, y: 380, w: 34, h: 100, owner: 'mukuro' }]
   };
@@ -900,7 +913,7 @@ function buildLevels() {
   coop4.lasers  = [{ x: 1300, y: 380, w: 18, h: 100, period: 112, duty: 52, t: 0 }];
   mk2.springs   = [{ x: 700, y: 456, w: 46, h: 24, spring: true }];
   mk3.crumbles  = [{ x: 986, y: 430, w: 64, h: 12, crumble: true }];
-  mk4.rocks     = [{ x: 1200, y: 480, t: 0 }];
+  mk4.rocks     = [{ x: 760, y: 480, t: 0 }];
   ch2.springs   = [{ x: 1120, y: 456, w: 46, h: 24, spring: true }];
   ch3.rocks     = [{ x: 1260, y: 480, t: 0 }];
   ch4.lasers    = [{ x: 1100, y: 380, w: 18, h: 100, period: 124, duty: 58, t: 30 }];
@@ -1602,7 +1615,7 @@ function checkTips(L) {
     }
   }
   if (!state.tipCrate && L.crate && !L.crate.broken && Math.abs((c.x + CH_W / 2) - (L.crate.x + 12)) < 80) {
-    state.tipCrate = 1; toast('Lv.10 后可以用三叉戟敲开', 1800); return;
+    state.tipCrate = 1; toast('Lv.5 后可以用三叉戟敲开', 1800); return;
   }
   if (!state.tipZone && L.zones.length) {
     for (i = 0; i < L.zones.length; i++) {
@@ -2148,7 +2161,7 @@ function onLevelUp() {
       life: 56, max: 56, s: 1, col: 'rgba(255,204,77,0.95)', txt: 'LEVEL UP'
     });
   }
-  if (ACCT.level === 10) toast('Lv.10 解锁三叉戟攻击：骸 J / 库洛姆 K', 2600);
+  if (ACCT.level === 5) toast('Lv.5 解锁三叉戟攻击：骸 F / 库洛姆 K', 2600);
   if (ACCT.level === 20) toast('Lv.20 商店开放三叉戟升级', 2600);
 }
 
@@ -2310,8 +2323,8 @@ function tridentDmg() { return ACCT.tridentLevel >= 2 ? 2 : 1; }
 
 function tryAttack(c, quiet) {
   if (c.atk) return;
-  if (ACCT.level < 10) {
-    if (!quiet) { toast('还差一点点——Lv.10 才解锁三叉戟攻击（现在 Lv.' + ACCT.level + '）', 1500); sfx('nope'); }
+  if (ACCT.level < 5) {
+    if (!quiet) { toast('还差一点点——Lv.5 才解锁三叉戟攻击（现在 Lv.' + ACCT.level + '）', 1500); sfx('nope'); }
     return;
   }
   if (c.atkCd > 0) return;
@@ -2658,7 +2671,7 @@ function breakCrate(cr, byChar) {
   if (!cr || cr.broken) return;
   if (ACCT.level < 10) {
     spawnBurst(cr.x + 12, cr.y + 12, '255,204,77', 6);
-    toast('木箱还敲不开——Lv.10 起三叉戟才砍得动', 1500);
+    toast('木箱还敲不开——Lv.5 起三叉戟才砍得动', 1500);
     sfx('nope');
     return;
   }
@@ -4298,6 +4311,55 @@ var MAP_C = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'Arro
 
 function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
 
+/* 虚拟摇杆：水平拖动只映射左/右，复用键盘按键状态 */
+function mkStick(codes) {
+  var el = document.createElement('div');
+  el.className = 'stick';
+  var knob = document.createElement('div');
+  knob.className = 'knob';
+  el.appendChild(knob);
+  var lbl1 = document.createElement('span'); lbl1.className = 'dirTxt l'; lbl1.textContent = '◀';
+  var lbl2 = document.createElement('span'); lbl2.className = 'dirTxt r'; lbl2.textContent = '▶';
+  el.appendChild(lbl1); el.appendChild(lbl2);
+
+  var pid = null, cx = 0, cy = 0, R = 34, TH = 10;
+
+  function apply(dx, dy) {
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+    knob.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
+    releaseKey(codes.left); releaseKey(codes.right);
+    if (dx < -TH) pressKey(codes.left);
+    else if (dx > TH) pressKey(codes.right);
+  }
+  function reset() {
+    pid = null;
+    removeClass(el, 'on');
+    knob.style.transform = '';
+    releaseKey(codes.left); releaseKey(codes.right);
+  }
+  el.addEventListener('pointerdown', function (e) {
+    if (pid !== null) return;
+    pid = e.pointerId;
+    addClass(el, 'on');
+    var r = el.getBoundingClientRect();
+    cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+    try { el.setPointerCapture(pid); } catch (err) {}
+    apply(e.clientX - cx, e.clientY - cy);
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (pid === null || e.pointerId !== pid) return;
+    apply(e.clientX - cx, e.clientY - cy);
+    e.preventDefault();
+  });
+  function end(e) { if (pid !== null && e.pointerId === pid) reset(); }
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+  return el;
+}
+
 function mkBtn(code, label, extra) {
   var b = document.createElement('button');
   b.className = 'pbtn' + (extra ? ' ' + extra : '');
@@ -4325,12 +4387,10 @@ function buildPads() {
 
   if (state.modeKey === 'coop') {
     // 左右各半，各自一套键
-    rowL.appendChild(mkBtn(MAP_M.left, '←', 'mk'));
-    rowL.appendChild(mkBtn(MAP_M.right, '→', 'mk'));
+    rowL.appendChild(mkStick({ left: MAP_M.left, right: MAP_M.right }));
     rowL.appendChild(mkBtn(MAP_M.up, '跳', 'mk'));
 
-    rowR.appendChild(mkBtn(MAP_C.left, '←', 'cy'));
-    rowR.appendChild(mkBtn(MAP_C.right, '→', 'cy'));
+    rowR.appendChild(mkStick({ left: MAP_C.left, right: MAP_C.right }));
     rowR.appendChild(mkBtn(MAP_C.up, '跳', 'cy'));
 
     ladL.appendChild(mkLadderBtn('up', MAP_M.up, MAP_M.down));
@@ -4345,8 +4405,7 @@ function buildPads() {
   }
 
   // 单人：左下 ← →，右下「跳」+「攻」（单机统一 WASD，触屏也统一发 KeyA/KeyD/KeyW）
-  rowL.appendChild(mkBtn('KeyA', '←', ''));
-  rowL.appendChild(mkBtn('KeyD', '→', ''));
+  rowL.appendChild(mkStick({ left: 'KeyA', right: 'KeyD' }));
   rowR.appendChild(mkBtn('KeyW', '跳', 'big'));
   rowR.appendChild(mkBtn('KeyF', '攻', 'mk'));
 
@@ -4504,7 +4563,7 @@ function fillSettings() {
       '<b>移动</b>　单人 A / D　双人：骸 A / D，库洛姆 ← / →<br>' +
       '<b>跳</b>　单人 W 或空格　双人：骸 W / 空格，库洛姆 ↑<br>' +
       '<b>下梯</b>　单人 S　双人：骸 S，库洛姆 ↓<br>' +
-      '<b>普攻（Lv.10）</b>　单人 F　双人：骸 F，库洛姆 K<br>' +
+      '<b>普攻（Lv.5）</b>　单人 F　双人：骸 F，库洛姆 K<br>' +
       '<b>六道 / 幻术</b>　Q E R Z X C（双人只给骸）<br>' +
       '<b>岩浆柱</b>　单人 V　双人 L<br>' +
       '<b>重来本关</b>　Backspace　<b>回主菜单</b>　Esc　<b>暂停</b>　P';
