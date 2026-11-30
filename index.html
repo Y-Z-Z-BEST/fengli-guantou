@@ -3167,7 +3167,6 @@ function updateHud2() {
     if (!unlocked) cls += ' lock';
     else if (cd > 0) cls += ' cd';
     else cls += ' on';
-    if (skEls[i]) skEls[i].box.style.display = (state.modeKey === 'chrome') ? 'none' : '';
     if (skEls[i] && skEls[i].box.className !== cls) skEls[i].box.className = cls;
     if (skEls[i]) skEls[i].mask.style.height = (unlocked && cd > 0 ? Math.round(cd / SKILL_DEF[i].cd * 100) : 0) + '%';
   }
@@ -3273,8 +3272,8 @@ function buildSkillPad() {
   pad.innerHTML = '';
   if (!isTouch) { pad.className = ''; return; }
   pad.className = 'show';
-  var hasM = state.modeKey !== 'chrome';
-  var hasC = state.modeKey !== 'mukuro';
+  var hasM = true;                      // 两人都走六道 1–6
+  var hasC = state.modeKey !== 'mukuro'; // 有库洛姆就给一根岩浆柱
   var k, b, lb;
   if (hasM) {
     for (k = 0; k < 6; k++) {
@@ -3909,6 +3908,7 @@ boot();
 </script>
 </body>
 </html>
+
 
 
 
