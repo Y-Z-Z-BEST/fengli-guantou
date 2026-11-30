@@ -207,9 +207,10 @@
   .skinCard.owned{border-color:rgba(63,208,255,.5);}
   .skinCard.cur{border-color:#ffcc4d;box-shadow:0 0 8px rgba(255,204,77,.35);}
   .skinCard.lock{opacity:.5;}  /* ---- 指针自动隐藏：静止 1.4 秒后消失，一动就回来 ---- */
-  html.curon, html.curon body, html.curon #wrap, html.curon #wrap *{cursor:auto;}
-  html.curon #wrap button, html.curon #wrap .uBtn, html.curon #wrap .pBtn,
-  html.curon #wrap .modeBtn, html.curon #wrap .skinCard{cursor:pointer;}  #wrap button,#wrap .skinCard,#wrap .uBtn,#wrap .pBtn{border-radius:0 !important;}
+  html, body, #wrap, #game, .screen, .layer, .modal, #wrap *, * {cursor:none !important;}
+  html.curon *, html.curon body, html.curon #wrap *{cursor:auto !important;}
+  html.curon button, html.curon .uBtn, html.curon .pBtn,
+  html.curon .modeBtn, html.curon .skinCard{cursor:pointer !important;}  #wrap button,#wrap .skinCard,#wrap .uBtn,#wrap .pBtn{border-radius:0 !important;}
   #wrap button:active,#wrap .pBtn:active,#wrap .uBtn:active{transform:translateY(2px);filter:brightness(.85);}
   #wrap button:focus-visible,#wrap .skinCard:focus-visible{outline:2px dashed #ff8a3d;outline-offset:2px;}
   .uBtn.off{opacity:.55;}
@@ -404,7 +405,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.2.2',
+  VERSION: 'v1.2.3',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -4452,6 +4453,8 @@ boot();
 </script>
 </body>
 </html>
+
+
 
 
 
