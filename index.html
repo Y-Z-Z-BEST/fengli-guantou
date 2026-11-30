@@ -424,7 +424,7 @@
    ============================================================ */
 var CONFIG = {
   QR_URL: 'https://y-z-z-best.github.io/fengli-guantou/', // 部署后改成你的线上地址（纯 ASCII）
-  VERSION: 'v1.5.0',
+  VERSION: 'v1.5.1',
   TITLE: '凤梨罐头',
   FORCE_LITE: false,   // 强制低端机降级（关装饰）
   DPR_MAX: 2           // 像素比上限
@@ -467,7 +467,7 @@ try {
 var LEVELS_PER_MODE = 10;            /* 每套地图 10 关 */
 var CH_W = 22, CH_H = 30;
 var GRAV = 0.85, MAX_FALL = 15.5, MAX_VX = 3.5, ACC = 0.7, FRICTION = 0.75;
-var JUMP_V = -15, COYOTE = 6, BUFFER = 6, CLIMB_UP = -2.8, CLIMB_DOWN = 2.8;
+var JUMP_V = -15, COYOTE = 6, BUFFER = 10, AIR_JUMP_MIN = 4, CLIMB_UP = -2.8, CLIMB_DOWN = 2.8;
 
 var COL = {
   bg: '#06060a', grid: '#0f0f17',
@@ -1288,7 +1288,7 @@ function makeChar(kind, sp, modeKey) {
   return {
     kind: kind, x: sp.x, y: sp.y, vx: 0, vy: 0, facing: 1,
     onGround: false, onLadder: false, coyote: 0, jumpBuf: 0, jumping: false,
-    airJumps: 1,                       /* 还能在空中跳几次（落地重置为 1，即二段跳） */
+    airJumps: 1, airTime: 0, airJumpBuf: 0,   /* 二段跳：剩余次数 / 离地帧数 / 意图缓冲 */
     ride: null, alive: true, deadTimer: 0, bob: 0, keys: keysFor(kind, modeKey || 'mukuro')
   };
 }
@@ -1388,25 +1388,39 @@ function stepChar(c, L) {
   var lad = (c.vy < -3) ? null : ladderAt(c, L);
   c.onLadder = !!lad;
 
+  /* 离地帧数：二段跳必须"打到空中"之后才认 */
+  if (c.onGround) c.airTime = 0;
+  else c.airTime++;
+
   // 跳跃（在梯子上时上键用于攀爬）
   if (c.jumpBuf > 0 && !c.onLadder) {
     if (c.onGround || c.coyote > 0) {                       // 第一段：地面 / 土狼时间
       c.vy = JUMP_V; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.jumping = true;
-      c.airJumps = 1;
+      c.airJumps = 1; c.airJumpBuf = 0;
       spawnDust(c, 4); sfx('jump');
-    } else if (c.airJumps > 0) {                            // 第二段：空中再按一次
-      c.vy = JUMP_V * 0.9;
-      c.airJumps--;
-      c.jumpBuf = 0; c.jumping = true;
-      sfx('jump2');
-      spawnBurst(c.x + CH_W / 2, c.y + CH_H,
-                 c.kind === 'mukuro' ? '160,124,255' : '120,220,255', 10);
+    } else if (c.airJumps > 0) {                            // 第二段：先记下意图，等真离地再放
+      c.airJumpBuf = BUFFER;
+      c.jumpBuf = 0;
     }
   }
   if (c.jumpBuf > 0 && c.onLadder && c.onGround === false) {   // 梯子上按跳：脱手跳开
     c.onLadder = false; c.vy = JUMP_V * 0.8; c.jumpBuf = 0; c.jumping = true; sfx('jump');
   }
   if (c.jumpBuf > 0) c.jumpBuf--;
+
+  /* 二段跳执行：离地满 AIR_JUMP_MIN 帧才放，且意图有独立缓冲（按早了不丢） */
+  if (c.airJumpBuf > 0) {
+    c.airJumpBuf--;
+    if (c.airJumps > 0 && !c.onLadder && !c.onGround && c.airTime >= AIR_JUMP_MIN) {
+      c.vy = JUMP_V * 0.9;
+      c.airJumps--;
+      c.airJumpBuf = 0;
+      c.jumping = true;
+      sfx('jump2');
+      spawnBurst(c.x + CH_W / 2, c.y + CH_H,
+                 c.kind === 'mukuro' ? '160,124,255' : '120,220,255', 10);
+    }
+  }
 
   var prevY = c.y, fallV = c.vy;
 
@@ -1426,7 +1440,7 @@ function stepChar(c, L) {
     resolveV(c, L, prevY);
     if (c.onGround) {
       c.jumping = false;
-      c.airJumps = 1;                     // 落地补满二段跳
+      c.airJumps = 1; c.airJumpBuf = 0;   // 落地补满二段跳、清掉残留意图
       if (wasAir && fallV > 3) spawnDust(c, 6);
     }
   }
@@ -2750,7 +2764,7 @@ function tick() {
         c.y = cp0 ? cp0.y - CH_H - 12 : sp0.y;
         c.vx = 0; c.vy = 0; c.alive = true; c.deadTimer = 0;
         c.onGround = false; c.onLadder = false;
-        c.coyote = 0; c.jumpBuf = 0; c.ride = null; c.facing = 1; c.airJumps = 1;
+        c.coyote = 0; c.jumpBuf = 0; c.ride = null; c.facing = 1; c.airJumps = 1; c.airJumpBuf = 0; c.airTime = 0;
         c.invulnT = 24;
         c.atk = null;
       }
